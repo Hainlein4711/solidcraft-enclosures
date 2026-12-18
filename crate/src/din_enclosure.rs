@@ -1,0 +1,151 @@
+use serde_json::{Value, json};
+
+use crate::common::{PlanError, Step, boolean, box_step, field, number, round};
+
+const OVERRUN: f64 = 1.0;
+const LID_GAP: f64 = 12.0;
+
+pub const BASE: &str = "DIN enclosure base";
+pub const LID: &str = "DIN enclosure lid";
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Request {
+    pub inner_length: f64,
+    pub inner_width: f64,
+    pub inner_height: f64,
+    pub wall: f64,
+    pub clearance: f64,
+    pub terminal_cutout_width: f64,
+    pub vents: bool,
+}
+
+pub fn request(params: &Value) -> Result<Request, PlanError> {
+    if !params.is_object() {
+        return Err(field("params", "must be an object"));
+    }
+    let inner_length = number(params, "inner_length", 70.0, (45.0, 200.0))?;
+    let inner_width = number(params, "inner_width", 50.0, (25.0, 160.0))?;
+    let inner_height = number(params, "inner_height", 30.0, (15.0, 100.0))?;
+    let wall = number(params, "wall", 2.4, (1.6, 6.0))?;
+    let clearance = number(params, "clearance", 0.25, (0.05, 0.8))?;
+    let terminal_cutout_width = number(params, "terminal_cutout_width", 25.0, (0.0, 180.0))?;
+    let vents = boolean(params, "vents", true)?;
+
+    if terminal_cutout_width > inner_length - 6.0 {
+        return Err(field("terminal_cutout_width", "must fit within inner length"));
+    }
+
+    Ok(Request {
+        inner_length,
+        inner_width,
+        inner_height,
+        wall,
+        clearance,
+        terminal_cutout_width,
+        vents,
+    })
+}
+
+pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
+    let ol = round(r.inner_length + 2.0 * r.wall);
+    let ow = round(r.inner_width + 2.0 * r.wall);
+    let bh = round(r.wall + r.inner_height);
+    let mut out = Vec::new();
+
+    // Base box
+    out.push(box_step(0, true, Some(BASE), [origin_x, 0.0, 0.0], [ol, ow, bh], None));
+    out.push(box_step(
+        0,
+        false,
+        None,
+        [round(origin_x + r.wall), r.wall, r.wall],
+        [r.inner_length, r.inner_width, round(r.inner_height + OVERRUN)],
+        Some("cut"),
+    ));
+
+    // Integrated 35 mm TH35 DIN-rail clip on -Y wall (printed flat on Z = 0, span along X = 22 mm)
+    let clip_w = 22.0_f64.min(ol * 0.5);
+    let cx = round(origin_x + ol / 2.0);
+    // Wait: TH35 pocket is 35 mm across! Put the 35 mm span along X on the -Y wall (or Y on -X wall)!
+    // On -Y wall, X is along the box length (>= 45 mm), so 35 mm fits cleanly along X, and Z = 0..clip_h!
+    let pocket = round(35.0 + 2.0 * r.clearance);
+    let x_left = round(cx - pocket / 2.0);
+    let x_right = round(cx + pocket / 2.0);
+    let clip_h = 18.0_f64.min(bh);
+    // Left fixed hook extending -Y
+    out.push(box_step(0, false, None, [round(x_left - 4.0), -8.5, 0.0], [4.0, 8.5, clip_h], Some("join")));
+    out.push(box_step(0, false, None, [x_left, -8.5, 0.0], [3.0, 3.0, clip_h], Some("join")));
+    // Right spring latch extending -Y
+    out.push(box_step(0, false, None, [round(x_right + 1.5), -8.0, 0.0], [2.2, 8.0, clip_h], Some("join")));
+    out.push(box_step(0, false, None, [round(x_right - 1.0), -8.0, 0.0], [2.5, 2.5, clip_h], Some("join")));
+    let _ = clip_w;
+
+    // Optional terminal cutout on +Y wall
+    if r.terminal_cutout_width >= 6.0 {
+        let tx = round(origin_x + (ol - r.terminal_cutout_width) / 2.0);
+        out.push(box_step(
+            0,
+            false,
+            None,
+            [tx, round(ow - r.wall - OVERRUN), round(r.wall + 4.0)],
+            [r.terminal_cutout_width, r.wall + 2.0 * OVERRUN, round((r.inner_height - 6.0).max(6.0))],
+            Some("cut"),
+        ));
+    }
+
+    // Optional vents on X walls
+    if r.vents && r.inner_height >= 16.0 {
+        let slots = 4_usize;
+        let slot_w = 2.8;
+        let pitch = 8.0;
+        let span = (slots - 1) as f64 * pitch + slot_w;
+        let sy0 = (ow - span) / 2.0;
+        for i in 0..slots {
+            let sy = round(sy0 + i as f64 * pitch);
+            out.push(box_step(0, false, None, [round(origin_x - OVERRUN), sy, round(r.wall + 4.0)], [ol + 2.0 * OVERRUN, slot_w, round(r.inner_height - 9.0)], Some("cut")));
+        }
+    }
+
+    // Lid laid flat beside base
+    let lx0 = round(origin_x + ol + LID_GAP);
+    out.push(box_step(1, true, Some(LID), [lx0, 0.0, 0.0], [ol, ow, r.wall], None));
+    let rim_l = round(r.inner_length - 2.0 * r.clearance);
+    let rim_w = round(r.inner_width - 2.0 * r.clearance);
+    let rim_t = 1.8_f64.min(r.wall);
+    let rim_x = round(lx0 + r.wall + r.clearance);
+    let rim_y = round(r.wall + r.clearance);
+    out.push(box_step(1, false, None, [rim_x, rim_y, r.wall], [rim_l, rim_w, 3.0], Some("join")));
+    out.push(box_step(
+        1,
+        false,
+        None,
+        [round(rim_x + rim_t), round(rim_y + rim_t), r.wall],
+        [round(rim_l - 2.0 * rim_t), round(rim_w - 2.0 * rim_t), round(3.0 + OVERRUN)],
+        Some("cut"),
+    ));
+
+    out
+}
+
+pub fn reply(_r: &Request, base: &str, lid: &str) -> Value {
+    json!({
+        "base": base,
+        "lid": lid,
+        "rail_standard": "EN 60715 TH35 (35 mm)",
+        "notes": [
+            "DIN-rail clip is integrated along Z = 0 on the back wall; print flat without supports.",
+        ],
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_din_enclosure() {
+        let r = request(&json!({})).unwrap();
+        assert_eq!(steps(&r, 0.0).iter().filter(|x| x.creates).count(), 2);
+        assert!(request(&json!({"inner_length": 50.0, "terminal_cutout_width": 48.0})).is_err());
+    }
+}

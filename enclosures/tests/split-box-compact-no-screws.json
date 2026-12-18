@@ -1,0 +1,5 @@
+{
+  "entry": "split-box",
+  "params": { "inner_length": 55.0, "inner_width": 40.0, "inner_height": 20.0, "screw_style": "none" },
+  "expect": { "model": { "body_count": 2 } }
+}

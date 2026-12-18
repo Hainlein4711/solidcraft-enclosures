@@ -1,0 +1,5 @@
+{
+  "entry": "split-box",
+  "params": { "inner_length": 90.0, "inner_width": 60.0, "inner_height": 35.0, "mount_ears": true, "vents": true },
+  "expect": { "model": { "body_count": 2 } }
+}

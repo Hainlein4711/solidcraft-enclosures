@@ -1,0 +1,5 @@
+{
+  "entry": "split-box",
+  "params": { "wall": 0.5 },
+  "expect": { "error": "invalid_input" }
+}

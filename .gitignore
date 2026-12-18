@@ -1,0 +1,4 @@
+crate/target/
+enclosures/enclosures.wasm
+enclosures.zip
+out/

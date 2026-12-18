@@ -1,0 +1,5 @@
+{
+  "entry": "split-box",
+  "params": { "inner_length": 95.0, "inner_width": 70.0, "inner_height": 32.0, "pcb_preset": "rpi", "standoff_height": 5.0 },
+  "expect": { "model": { "body_count": 2 } }
+}

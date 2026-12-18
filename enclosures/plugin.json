@@ -1,0 +1,110 @@
+{
+  "id": "enclosures",
+  "name": "Enclosures",
+  "version": "0.1.0",
+  "min_host_version": "0.57.0",
+  "description": "Parametric electronics enclosures: 2-piece screw-mount boxes with PCB standoffs, screwless snap-fit boxes, and 35 mm DIN-rail enclosures.",
+  "capabilities": ["commands@0.2"],
+  "runtime": {
+    "module": "enclosures.wasm",
+    "commands": [
+      "inspect.measure",
+      "solid.box",
+      "solid.cylinder"
+    ],
+    "ribbon_groups": [
+      {
+        "label": "Enclosures",
+        "entries": ["split-box", "snap-box", "din-enclosure"]
+      }
+    ],
+    "entries": [
+      {
+        "name": "split-box",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "2-Piece Electronics Enclosure",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "inner_length": { "type": "number", "title": "Inner length (mm)", "default": 90.0, "minimum": 25.0, "maximum": 300.0 },
+            "inner_width": { "type": "number", "title": "Inner width (mm)", "default": 60.0, "minimum": 25.0, "maximum": 250.0 },
+            "inner_height": { "type": "number", "title": "Inner height (mm)", "default": 35.0, "minimum": 12.0, "maximum": 150.0 },
+            "wall": { "type": "number", "title": "Wall thickness (mm)", "default": 2.4, "minimum": 1.4, "maximum": 8.0 },
+            "base_thickness": { "type": "number", "title": "Base floor thickness (mm)", "default": 2.4, "minimum": 1.4, "maximum": 8.0 },
+            "lid_thickness": { "type": "number", "title": "Lid thickness (mm)", "default": 2.4, "minimum": 1.4, "maximum": 8.0 },
+            "lip_height": { "type": "number", "title": "Lid alignment lip height (mm)", "default": 3.0, "minimum": 1.5, "maximum": 10.0 },
+            "clearance": { "type": "number", "title": "Lid fit clearance (mm)", "default": 0.25, "minimum": 0.05, "maximum": 0.8 },
+            "screw_style": {
+              "type": "string",
+              "title": "Corner screw bosses",
+              "default": "heat-set-m3",
+              "oneOf": [
+                { "const": "heat-set-m3", "title": "M3 heat-set inserts (Ø 4.0 mm)" },
+                { "const": "self-tap-m3", "title": "M3 self-tapping (Ø 2.7 mm)" },
+                { "const": "none", "title": "None" }
+              ]
+            },
+            "mount_ears": { "type": "boolean", "title": "Side mounting flanges", "default": false },
+            "vents": { "type": "boolean", "title": "Side ventilation slots", "default": false },
+            "pcb_preset": {
+              "type": "string",
+              "title": "Internal PCB standoffs",
+              "default": "none",
+              "oneOf": [
+                { "const": "none", "title": "None" },
+                { "const": "rpi", "title": "Raspberry Pi (58 × 49 mm)" },
+                { "const": "rpi-zero", "title": "Raspberry Pi Zero (58 × 23 mm)" },
+                { "const": "arduino-uno", "title": "Arduino Uno (66 × 53.3 mm)" },
+                { "const": "custom", "title": "Custom pitch" }
+              ]
+            },
+            "pcb_x_pitch": { "type": "number", "title": "Custom PCB X pitch (mm)", "default": 58.0, "minimum": 10.0, "maximum": 250.0 },
+            "pcb_y_pitch": { "type": "number", "title": "Custom PCB Y pitch (mm)", "default": 49.0, "minimum": 10.0, "maximum": 200.0 },
+            "standoff_height": { "type": "number", "title": "PCB standoff height (mm)", "default": 5.0, "minimum": 2.0, "maximum": 25.0 }
+          }
+        }
+      },
+      {
+        "name": "snap-box",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Screwless Snap-Fit Enclosure",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "inner_length": { "type": "number", "title": "Inner length (mm)", "default": 70.0, "minimum": 25.0, "maximum": 250.0 },
+            "inner_width": { "type": "number", "title": "Inner width (mm)", "default": 45.0, "minimum": 25.0, "maximum": 200.0 },
+            "inner_height": { "type": "number", "title": "Inner height (mm)", "default": 25.0, "minimum": 12.0, "maximum": 120.0 },
+            "wall": { "type": "number", "title": "Wall thickness (mm)", "default": 2.2, "minimum": 1.4, "maximum": 6.0 },
+            "clearance": { "type": "number", "title": "Fit clearance (mm)", "default": 0.25, "minimum": 0.05, "maximum": 0.8 },
+            "lid_lip": { "type": "number", "title": "Lid alignment lip (mm)", "default": 3.5, "minimum": 2.0, "maximum": 10.0 },
+            "vents": { "type": "boolean", "title": "Side ventilation slots", "default": false },
+            "mount_ears": { "type": "boolean", "title": "Side mounting flanges", "default": false }
+          }
+        }
+      },
+      {
+        "name": "din-enclosure",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "35 mm DIN-Rail Electronics Enclosure",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "inner_length": { "type": "number", "title": "Inner length (mm)", "default": 70.0, "minimum": 45.0, "maximum": 200.0 },
+            "inner_width": { "type": "number", "title": "Inner width (mm)", "default": 50.0, "minimum": 25.0, "maximum": 160.0 },
+            "inner_height": { "type": "number", "title": "Inner height (mm)", "default": 30.0, "minimum": 15.0, "maximum": 100.0 },
+            "wall": { "type": "number", "title": "Wall thickness (mm)", "default": 2.4, "minimum": 1.6, "maximum": 6.0 },
+            "clearance": { "type": "number", "title": "Fit clearance (mm)", "default": 0.25, "minimum": 0.05, "maximum": 0.8 },
+            "terminal_cutout_width": { "type": "number", "title": "Terminal cutout width (mm, 0 = none)", "default": 25.0, "minimum": 0.0, "maximum": 180.0 },
+            "vents": { "type": "boolean", "title": "Side ventilation slots", "default": true }
+          }
+        }
+      }
+    ]
+  },
+  "updates": {
+    "github": "Hainlein4711/solidcraft-enclosures"
+  }
+}

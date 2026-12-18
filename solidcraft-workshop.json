@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "enclosures",
+  "name": "Enclosures",
+  "kind": "plugin",
+  "version": "0.1.0",
+  "licence": "Apache-2.0",
+  "min_app_version": "0.57.0",
+  "summary": "Parametric 3D-printable electronics enclosures: 2-piece screw boxes with Raspberry Pi & Arduino standoffs, screwless snap-fit boxes, and 35 mm DIN-rail boxes.",
+  "description": "README.md",
+  "category": "enclosures",
+  "tags": [
+    "enclosures",
+    "electronics",
+    "project-box",
+    "raspberry-pi",
+    "arduino",
+    "esp32",
+    "snap-fit",
+    "din-rail",
+    "3d-printing"
+  ],
+  "permissions": [],
+  "files": [
+    {
+      "asset": "enclosures-0.1.0.zip",
+      "role": "package"
+    },
+    {
+      "path": "images/workshop-card.png",
+      "role": "image"
+    },
+    {
+      "path": "images/split-box-standard.png",
+      "role": "image"
+    },
+    {
+      "path": "images/split-box-ears-vents.png",
+      "role": "image"
+    },
+    {
+      "path": "images/split-box-rpi.png",
+      "role": "image"
+    },
+    {
+      "path": "images/snap-box.png",
+      "role": "image"
+    },
+    {
+      "path": "images/din-enclosure.png",
+      "role": "image"
+    },
+    {
+      "path": "images/split-box-compact.png",
+      "role": "image"
+    }
+  ]
+}

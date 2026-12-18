@@ -1,0 +1,5 @@
+{
+  "entry": "split-box",
+  "params": { "inner_length": 25.0, "pcb_preset": "rpi" },
+  "expect": { "error": "invalid_input" }
+}

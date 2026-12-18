@@ -1,0 +1,5 @@
+{
+  "entry": "snap-box",
+  "params": { "inner_length": 70.0, "inner_width": 45.0, "inner_height": 25.0, "vents": true },
+  "expect": { "model": { "body_count": 2 } }
+}

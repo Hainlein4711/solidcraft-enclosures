@@ -1,0 +1,33 @@
+# Enclosures for SolidCraft
+
+![Enclosures overview](images/workshop-card.png)
+
+Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears and ventilation slots, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures.
+
+## Install
+
+1. **SolidCraft Workshop:** Open Enclosures on [SolidCraft Workshop](https://workshop.solidcraft.io) and click **Open in SolidCraft**.
+2. **Or Install from URL:** In SolidCraft choose **Preferences › Plugins › Install from URL…** and enter:
+   ```text
+   Hainlein4711/solidcraft-enclosures
+   ```
+
+The plugin requests no folder access, no command groups, and no network permissions.
+
+## Tools
+
+| Tool | Description |
+|---|---|
+| `enclosures.split-box` | 2-piece electronics box (base + lid side-by-side on `Z = 0`) with M3 heat-set or self-tap corner bosses, lip-and-groove rim, optional mounting ears, vents, and PCB standoffs (`RPi`, `RPi Zero`, `Arduino Uno`, `custom`). |
+| `enclosures.snap-box` | Screwless snap-fit 2-piece enclosure with cantilever snap tabs and wall catch windows. |
+| `enclosures.din-enclosure` | 35 mm EN 60715 (TH35) DIN-rail electronics enclosure with integrated rail clip, terminal cutout, and vents. |
+
+## Build & Test
+
+```sh
+./build.sh
+```
+
+## Licence
+
+MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`).
