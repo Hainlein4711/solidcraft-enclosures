@@ -28,6 +28,12 @@ The plugin requests no folder access, no command groups, and no network permissi
 ./build.sh
 ```
 
+## Support
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00.svg?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/spookyger0)
+
+Enclosures is free and open-source (`MIT OR Apache-2.0`). If it saves you time or helps with your projects, you can optionally support its development on [Buy Me a Coffee](https://www.buymeacoffee.com/spookyger0).
+
 ## Licence
 
 MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`).
