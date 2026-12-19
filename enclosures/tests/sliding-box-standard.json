@@ -1,0 +1,5 @@
+{
+  "entry": "sliding-lid-box",
+  "params": { "inner_length": 80.0, "inner_width": 55.0, "inner_height": 30.0, "vents": true, "thumb_notch": true },
+  "expect": { "model": { "body_count": 2 } }
+}

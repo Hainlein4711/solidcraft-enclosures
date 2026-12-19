@@ -3,10 +3,10 @@
   "id": "enclosures",
   "name": "Enclosures",
   "kind": "plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
-  "summary": "Parametric 3D-printable electronics enclosures: 2-piece screw boxes with Raspberry Pi & Arduino standoffs, screwless snap-fit boxes, and 35 mm DIN-rail boxes.",
+  "summary": "Parametric 3D-printable electronics enclosures: screw boxes with PCB standoffs, sliding-lid boxes, hinged cases, snap-fit & 35 mm DIN-rail boxes.",
   "description": "README.md",
   "category": "enclosures",
   "tags": [
@@ -23,7 +23,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "enclosures-0.1.0.zip",
+      "asset": "enclosures-0.2.0.zip",
       "role": "package"
     },
     {

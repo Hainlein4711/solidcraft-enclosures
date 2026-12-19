@@ -128,14 +128,29 @@ pub fn cylinder_step(
     height: f64,
     op: &str,
 ) -> Step {
+    cylinder_axis_step(part, base, diameter, height, None, op)
+}
+
+pub fn cylinder_axis_step(
+    part: usize,
+    base: [f64; 3],
+    diameter: f64,
+    height: f64,
+    axis: Option<[f64; 3]>,
+    op: &str,
+) -> Step {
+    let mut params = json!({
+        "base": base.map(round),
+        "diameter": round(diameter),
+        "height": round(height),
+        "operation": op,
+    });
+    if let Some(ax) = axis {
+        params["axis"] = json!(ax.map(round));
+    }
     Step {
         command: "solid.cylinder",
-        params: json!({
-            "base": base.map(round),
-            "diameter": round(diameter),
-            "height": round(height),
-            "operation": op,
-        }),
+        params,
         part,
         creates: false,
     }

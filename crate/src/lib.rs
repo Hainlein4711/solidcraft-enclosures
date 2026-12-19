@@ -2,6 +2,8 @@
 
 mod common;
 mod din_enclosure;
+mod hinged_box;
+mod sliding_box;
 mod snap_box;
 mod split_box;
 
@@ -16,6 +18,8 @@ mod component {
 
     use crate::common::{self, PlanError, Step};
     use crate::din_enclosure;
+    use crate::hinged_box;
+    use crate::sliding_box;
     use crate::snap_box;
     use crate::split_box;
 
@@ -29,6 +33,8 @@ mod component {
                 "split-box" => run_split(&params),
                 "snap-box" => run_snap(&params),
                 "din-enclosure" => run_din(&params),
+                "sliding-lid-box" => run_sliding(&params),
+                "hinged-box" => run_hinged(&params),
                 other => Err(invalid("entry", format!("unknown entry: {other}"))),
             }
         }
@@ -75,6 +81,26 @@ mod component {
             &[din_enclosure::BASE, din_enclosure::LID],
         )?;
         Ok(din_enclosure::reply(&r, &names[0], &names[1]).to_string())
+    }
+
+    fn run_sliding(params: &Value) -> Result<String, PluginError> {
+        let r = sliding_box::request(params).map_err(from_plan)?;
+        let origin = common::origin_x(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let names = run_steps(
+            &sliding_box::steps(&r, origin),
+            &[sliding_box::BASE, sliding_box::LID],
+        )?;
+        Ok(sliding_box::reply(&r, &names[0], &names[1]).to_string())
+    }
+
+    fn run_hinged(params: &Value) -> Result<String, PluginError> {
+        let r = hinged_box::request(params).map_err(from_plan)?;
+        let origin = common::origin_x(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let names = run_steps(
+            &hinged_box::steps(&r, origin),
+            &[hinged_box::BASE, hinged_box::LID],
+        )?;
+        Ok(hinged_box::reply(&r, &names[0], &names[1]).to_string())
     }
 
     fn created(reply: &str, fallback: &str) -> String {

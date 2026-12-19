@@ -1,6 +1,9 @@
 use serde_json::{Value, json};
 
-use crate::common::{PlanError, Step, boolean, box_step, choice, cylinder_step, field, number, round};
+use crate::common::{
+    PlanError, Step, boolean, box_step, choice, cylinder_axis_step, cylinder_step, field, number,
+    round,
+};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
@@ -25,6 +28,7 @@ pub struct Request {
     pub pcb_x_pitch: f64,
     pub pcb_y_pitch: f64,
     pub standoff_height: f64,
+    pub cable_hole_diameter: f64,
 }
 
 pub fn request(params: &Value) -> Result<Request, PlanError> {
@@ -42,15 +46,24 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     let screw_style = choice(params, "screw_style", "heat-set-m3", &["heat-set-m3", "self-tap-m3", "none"])?;
     let mount_ears = boolean(params, "mount_ears", false)?;
     let vents = boolean(params, "vents", false)?;
-    let pcb_preset = choice(params, "pcb_preset", "none", &["none", "rpi", "rpi-zero", "arduino-uno", "custom"])?;
+    let pcb_preset = choice(
+        params,
+        "pcb_preset",
+        "none",
+        &["none", "rpi", "rpi-zero", "rpi-pico", "esp32-devkit", "arduino-uno", "arduino-nano", "custom"],
+    )?;
     let custom_x = number(params, "pcb_x_pitch", 58.0, (10.0, 250.0))?;
     let custom_y = number(params, "pcb_y_pitch", 49.0, (10.0, 200.0))?;
     let standoff_height = number(params, "standoff_height", 5.0, (2.0, 25.0))?;
+    let cable_hole_diameter = number(params, "cable_hole_diameter", 0.0, (0.0, 40.0))?;
 
     let (pcb_x_pitch, pcb_y_pitch) = match pcb_preset.as_str() {
         "rpi" => (58.0, 49.0),
         "rpi-zero" => (58.0, 23.0),
+        "rpi-pico" => (47.0, 11.4),
+        "esp32-devkit" => (46.0, 23.0),
         "arduino-uno" => (66.0, 53.3),
+        "arduino-nano" => (40.6, 15.2),
         "custom" => (custom_x, custom_y),
         _ => (0.0, 0.0),
     };
@@ -60,6 +73,12 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     }
     if lip_height >= inner_height - 2.0 {
         return Err(field("lip_height", "must be less than inner height minus 2 mm"));
+    }
+    if cable_hole_diameter > 0.0 && cable_hole_diameter < 2.0 {
+        return Err(field("cable_hole_diameter", "must be 0 (none) or at least 2 mm"));
+    }
+    if cable_hole_diameter > inner_height - 4.0 || cable_hole_diameter > inner_width - 4.0 {
+        return Err(field("cable_hole_diameter", "must leave at least 2 mm clearance around the hole"));
     }
 
     Ok(Request {
@@ -78,6 +97,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
         pcb_x_pitch,
         pcb_y_pitch,
         standoff_height,
+        cable_hole_diameter,
     })
 }
 
@@ -166,6 +186,18 @@ pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
                 out.push(box_step(0, false, None, [sx, -OVERRUN, sz0], [slot_w, ow + 2.0 * OVERRUN, sh], Some("cut")));
             }
         }
+    }
+
+    // Optional cable / gland pass-through hole on +X end wall
+    if r.cable_hole_diameter >= 2.0 {
+        out.push(cylinder_axis_step(
+            0,
+            [round(origin_x + ol - r.wall - OVERRUN), round(ow / 2.0), round(r.base_thickness + r.inner_height / 2.0)],
+            r.cable_hole_diameter,
+            round(r.wall + 2.0 * OVERRUN),
+            Some([1.0, 0.0, 0.0]),
+            "cut",
+        ));
     }
 
     // 2. Lid (Part 1) laid flat next to base on Z = 0

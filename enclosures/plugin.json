@@ -1,9 +1,9 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "min_host_version": "0.57.0",
-  "description": "Parametric electronics enclosures: 2-piece screw-mount boxes with PCB standoffs, screwless snap-fit boxes, and 35 mm DIN-rail enclosures.",
+  "description": "Parametric electronics enclosures: 2-piece screw boxes with PCB standoffs, sliding-lid boxes, hinged cases, snap-fit boxes, and 35 mm DIN-rail boxes.",
   "capabilities": ["commands@0.2"],
   "runtime": {
     "module": "enclosures.wasm",
@@ -15,7 +15,7 @@
     "ribbon_groups": [
       {
         "label": "Enclosures",
-        "entries": ["split-box", "snap-box", "din-enclosure"]
+        "entries": ["split-box", "snap-box", "sliding-lid-box", "hinged-box", "din-enclosure"]
       }
     ],
     "entries": [
@@ -55,13 +55,17 @@
                 { "const": "none", "title": "None" },
                 { "const": "rpi", "title": "Raspberry Pi (58 × 49 mm)" },
                 { "const": "rpi-zero", "title": "Raspberry Pi Zero (58 × 23 mm)" },
+                { "const": "rpi-pico", "title": "Raspberry Pi Pico (47 × 11.4 mm)" },
+                { "const": "esp32-devkit", "title": "ESP32 DevKit (46 × 23 mm)" },
                 { "const": "arduino-uno", "title": "Arduino Uno (66 × 53.3 mm)" },
+                { "const": "arduino-nano", "title": "Arduino Nano (40.6 × 15.2 mm)" },
                 { "const": "custom", "title": "Custom pitch" }
               ]
             },
             "pcb_x_pitch": { "type": "number", "title": "Custom PCB X pitch (mm)", "default": 58.0, "minimum": 10.0, "maximum": 250.0 },
             "pcb_y_pitch": { "type": "number", "title": "Custom PCB Y pitch (mm)", "default": 49.0, "minimum": 10.0, "maximum": 200.0 },
-            "standoff_height": { "type": "number", "title": "PCB standoff height (mm)", "default": 5.0, "minimum": 2.0, "maximum": 25.0 }
+            "standoff_height": { "type": "number", "title": "PCB standoff height (mm)", "default": 5.0, "minimum": 2.0, "maximum": 25.0 },
+            "cable_hole_diameter": { "type": "number", "title": "End-wall cable hole Ø (mm, 0 = none)", "default": 0.0, "minimum": 0.0, "maximum": 40.0 }
           }
         }
       },
@@ -99,6 +103,45 @@
             "clearance": { "type": "number", "title": "Fit clearance (mm)", "default": 0.25, "minimum": 0.05, "maximum": 0.8 },
             "terminal_cutout_width": { "type": "number", "title": "Terminal cutout width (mm, 0 = none)", "default": 25.0, "minimum": 0.0, "maximum": 180.0 },
             "vents": { "type": "boolean", "title": "Side ventilation slots", "default": true }
+          }
+        }
+      },
+      {
+        "name": "sliding-lid-box",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Sliding-Lid Enclosure",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "inner_length": { "type": "number", "title": "Inner length (mm)", "default": 80.0, "minimum": 25.0, "maximum": 300.0 },
+            "inner_width": { "type": "number", "title": "Inner width (mm)", "default": 55.0, "minimum": 25.0, "maximum": 250.0 },
+            "inner_height": { "type": "number", "title": "Inner height (mm)", "default": 30.0, "minimum": 10.0, "maximum": 150.0 },
+            "wall": { "type": "number", "title": "Wall thickness (mm)", "default": 2.4, "minimum": 1.6, "maximum": 8.0 },
+            "lid_thickness": { "type": "number", "title": "Lid thickness (mm)", "default": 2.2, "minimum": 1.4, "maximum": 6.0 },
+            "clearance": { "type": "number", "title": "Slide fit clearance (mm)", "default": 0.25, "minimum": 0.05, "maximum": 0.8 },
+            "vents": { "type": "boolean", "title": "Side ventilation slots", "default": false },
+            "thumb_notch": { "type": "boolean", "title": "Thumb grip notch on lid", "default": true }
+          }
+        }
+      },
+      {
+        "name": "hinged-box",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Hinged Electronics Case",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "inner_length": { "type": "number", "title": "Inner length (mm)", "default": 80.0, "minimum": 30.0, "maximum": 260.0 },
+            "inner_width": { "type": "number", "title": "Inner width (mm)", "default": 55.0, "minimum": 25.0, "maximum": 220.0 },
+            "inner_height": { "type": "number", "title": "Inner height (mm)", "default": 24.0, "minimum": 10.0, "maximum": 120.0 },
+            "wall": { "type": "number", "title": "Wall thickness (mm)", "default": 2.4, "minimum": 1.6, "maximum": 8.0 },
+            "lid_height": { "type": "number", "title": "Lid inner height (mm)", "default": 10.0, "minimum": 6.0, "maximum": 60.0 },
+            "pin_diameter": { "type": "number", "title": "Hinge pin diameter (mm)", "default": 2.0, "minimum": 1.5, "maximum": 5.0 },
+            "knuckles": { "type": "integer", "title": "Total hinge knuckles (odd: 3–9)", "default": 5, "minimum": 3, "maximum": 9 },
+            "clearance": { "type": "number", "title": "Hinge clearance (mm)", "default": 0.3, "minimum": 0.1, "maximum": 0.8 },
+            "latch": { "type": "boolean", "title": "Front snap latch", "default": true }
           }
         }
       }

@@ -1,0 +1,5 @@
+{
+  "entry": "split-box",
+  "params": { "inner_length": 80.0, "inner_width": 50.0, "inner_height": 30.0, "pcb_preset": "esp32-devkit", "cable_hole_diameter": 8.0 },
+  "expect": { "model": { "body_count": 2 } }
+}
