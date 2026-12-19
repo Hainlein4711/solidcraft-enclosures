@@ -1,0 +1,5 @@
+{
+  "entry": "split-box",
+  "params": { "end_panels": "front", "wall": 1.6, "panel_groove_depth": 1.2 },
+  "expect": { "error": "invalid_input", "message": "wall behind the groove" }
+}

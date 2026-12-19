@@ -28,7 +28,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     let inner_length = number(params, "inner_length", 80.0, (25.0, 300.0))?;
     let inner_width = number(params, "inner_width", 55.0, (25.0, 250.0))?;
     let inner_height = number(params, "inner_height", 30.0, (10.0, 150.0))?;
-    let wall = number(params, "wall", 2.4, (1.6, 8.0))?;
+    let wall = number(params, "wall", 2.4, (1.7, 8.0))?;
     let lid_thickness = number(params, "lid_thickness", 2.2, (1.4, 6.0))?;
     let clearance = number(params, "clearance", 0.25, (0.05, 0.8))?;
     let vents = boolean(params, "vents", false)?;
@@ -36,7 +36,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
 
     let slot_depth = (wall * 0.5).max(1.0);
     if wall - slot_depth < 0.7 {
-        return Err(field("wall", "must be at least 1.6 mm for side slide grooves"));
+        return Err(field("wall", "must be at least 1.7 mm for side slide grooves"));
     }
 
     Ok(Request {
@@ -169,6 +169,15 @@ pub fn reply(r: &Request, base: &str, lid: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn thinnest_wall_takes_the_slide_grooves() {
+        // The grooves are at least 1 mm deep and need 0.7 mm behind them: 1.7 mm is the
+        // thinnest wall (also the schema minimum), and the refusal names that number.
+        assert!(request(&json!({"wall": 1.7})).is_ok());
+        let err = request(&json!({"wall": 1.65})).err().map(|e| format!("{e:?}"));
+        assert!(err.as_deref().is_some_and(|e| e.contains("1.7")), "{err:?}");
+    }
 
     #[test]
     fn builds_sliding_box() {

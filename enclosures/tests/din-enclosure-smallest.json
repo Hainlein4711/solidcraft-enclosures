@@ -1,0 +1,5 @@
+{
+  "entry": "din-enclosure",
+  "params": { "inner_length": 45.0, "inner_width": 25.0, "inner_height": 15.0, "terminal_cutout_width": 0.0, "vents": false },
+  "expect": { "model": { "body_count": 2 } }
+}

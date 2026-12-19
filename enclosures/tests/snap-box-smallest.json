@@ -1,0 +1,5 @@
+{
+  "entry": "snap-box",
+  "params": { "inner_length": 25.0, "inner_width": 25.0, "inner_height": 12.0, "mount_ears": true },
+  "expect": { "model": { "body_count": 2 } }
+}

@@ -1,0 +1,8 @@
+{
+  "entry": "split-box",
+  "params": { "inner_length": 60.0, "inner_width": 40.0, "inner_height": 20.0, "screw_style": "none", "end_panels": "front" },
+  "expect": {
+    "reply": { "result": { "end_panels": "front", "panel_mm": [17.95, 41.9, 2.0] } },
+    "model": { "body_count": 3, "total": { "volume_mm3": 24549.922 } }
+  }
+}

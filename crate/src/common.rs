@@ -155,3 +155,71 @@ pub fn cylinder_axis_step(
         creates: false,
     }
 }
+
+/// Width of the EN 60715 TH35 top-hat rail the clip takes.
+pub const DIN_RAIL_WIDTH: f64 = 35.0;
+
+/// Length along X that `din_clip_steps` occupies: the rail pocket plus the fixed hook (4 mm)
+/// on one side and the spring latch (1.5 mm gap + 2.2 mm) on the other.
+pub fn din_clip_span(clearance: f64) -> f64 {
+    round(DIN_RAIL_WIDTH + 2.0 * clearance + 4.0 + 1.5 + 2.2)
+}
+
+/// A TH35 rail clip on the outside of a -Y wall whose outer face is at Y = 0, printed flat from
+/// Z = 0 to `height`: a fixed hook on the -X side and a spring latch on the +X side, centred on
+/// `center_x`, with the rail running along Z. Every box joins the body of `part`.
+pub fn din_clip_steps(part: usize, center_x: f64, clearance: f64, height: f64) -> Vec<Step> {
+    let pocket = round(DIN_RAIL_WIDTH + 2.0 * clearance);
+    let x_left = round(center_x - pocket / 2.0);
+    let x_right = round(center_x + pocket / 2.0);
+    vec![
+        // Fixed hook: a post standing out of the wall and its lip reaching over the rail edge.
+        box_step(part, false, None, [round(x_left - 4.0), -8.5, 0.0], [4.0, 8.5, height], Some("join")),
+        box_step(part, false, None, [x_left, -8.5, 0.0], [3.0, 3.0, height], Some("join")),
+        // Spring latch: a thinner post that flexes, and its lip.
+        box_step(part, false, None, [round(x_right + 1.5), -8.0, 0.0], [2.2, 8.0, height], Some("join")),
+        box_step(part, false, None, [round(x_right - 1.0), -8.0, 0.0], [2.5, 2.5, height], Some("join")),
+    ]
+}
+
+/// Order-sensitive FNV-1a fingerprint of a step list, so tests can pin a known output exactly.
+#[cfg(test)]
+pub fn fingerprint(steps: &[Step]) -> u64 {
+    let text: String = steps
+        .iter()
+        .map(|s| format!("{}|{}|{}|{};", s.command, s.params, s.part, s.creates))
+        .collect();
+    text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn din_clip_matches_the_v0_2_din_enclosure_clip() {
+        // The four boxes din-enclosure 0.2.0 built for its defaults (outer length 74.8 mm, clearance 0.25).
+        let expected = vec![
+            box_step(0, false, None, [15.65, -8.5, 0.0], [4.0, 8.5, 18.0], Some("join")),
+            box_step(0, false, None, [19.65, -8.5, 0.0], [3.0, 3.0, 18.0], Some("join")),
+            box_step(0, false, None, [56.65, -8.0, 0.0], [2.2, 8.0, 18.0], Some("join")),
+            box_step(0, false, None, [54.15, -8.0, 0.0], [2.5, 2.5, 18.0], Some("join")),
+        ];
+        assert_eq!(din_clip_steps(0, 37.4, 0.25, 18.0), expected);
+    }
+
+    #[test]
+    fn din_clip_span_covers_every_clip_box() {
+        for c in [0.05, 0.25, 0.8] {
+            let steps = din_clip_steps(0, 0.0, c, 10.0);
+            let min = steps.iter().filter_map(|s| s.params["corner"][0].as_f64()).fold(f64::MAX, f64::min);
+            let max = steps
+                .iter()
+                .filter_map(|s| Some(s.params["corner"][0].as_f64()? + s.params["length"].as_f64()?))
+                .fold(f64::MIN, f64::max);
+            assert!((max - min - din_clip_span(c)).abs() < 1e-9, "clearance {c}");
+        }
+    }
+}

@@ -1,0 +1,5 @@
+{
+  "entry": "snap-box",
+  "params": { "wall": 7.0 },
+  "expect": { "error": "invalid_input" }
+}

@@ -62,8 +62,24 @@ mod component {
     fn run_split(params: &Value) -> Result<String, PluginError> {
         let r = split_box::request(params).map_err(from_plan)?;
         let origin = common::origin_x(&parse(&commands::run("inspect.measure", "{}")?)?);
-        let names = run_steps(&split_box::steps(&r, origin), &[split_box::BASE, split_box::LID])?;
-        Ok(split_box::reply(&r, &names[0], &names[1]).to_string())
+        let names = run_steps(
+            &split_box::steps(&r, origin),
+            &[
+                split_box::BASE,
+                split_box::LID,
+                split_box::FRONT_PANEL,
+                split_box::BACK_PANEL,
+            ],
+        )?;
+        let panel_count = match r.end_panels.as_str() {
+            "front" => 1,
+            "front-back" => 2,
+            _ => 0,
+        };
+        let panels: Vec<String> = names.iter().skip(2).take(panel_count).cloned().collect();
+        let base = names.first().map_or(split_box::BASE, String::as_str);
+        let lid = names.get(1).map_or(split_box::LID, String::as_str);
+        Ok(split_box::reply(&r, base, lid, &panels).to_string())
     }
 
     fn run_snap(params: &Value) -> Result<String, PluginError> {

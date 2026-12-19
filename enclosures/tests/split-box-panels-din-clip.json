@@ -1,0 +1,8 @@
+{
+  "entry": "split-box",
+  "params": { "inner_length": 60.0, "inner_width": 40.0, "inner_height": 20.0, "screw_style": "none", "end_panels": "front-back", "din_clip": true },
+  "expect": {
+    "reply": { "result": { "end_panels": "front-back", "din_clip": true, "rail_standard": "EN 60715 TH35 (35 mm)" } },
+    "model": { "body_count": 4, "total": { "volume_mm3": 25277.432 } }
+  }
+}

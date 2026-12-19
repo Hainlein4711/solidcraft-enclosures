@@ -1,0 +1,5 @@
+{
+  "entry": "din-enclosure",
+  "params": { "inner_length": 50.0, "terminal_cutout_width": 48.0 },
+  "expect": { "error": "invalid_input" }
+}

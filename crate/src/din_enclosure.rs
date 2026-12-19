@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::common::{PlanError, Step, boolean, box_step, field, number, round};
+use crate::common::{PlanError, Step, boolean, box_step, din_clip_steps, field, number, round};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
@@ -63,22 +63,10 @@ pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
         Some("cut"),
     ));
 
-    // Integrated 35 mm TH35 DIN-rail clip on -Y wall (printed flat on Z = 0, span along X = 22 mm)
-    let clip_w = 22.0_f64.min(ol * 0.5);
+    // Integrated 35 mm TH35 DIN-rail clip on the -Y wall, printed flat on Z = 0; the 35 mm rail
+    // span runs along X, which is at least 45 mm here.
     let cx = round(origin_x + ol / 2.0);
-    // Wait: TH35 pocket is 35 mm across! Put the 35 mm span along X on the -Y wall (or Y on -X wall)!
-    // On -Y wall, X is along the box length (>= 45 mm), so 35 mm fits cleanly along X, and Z = 0..clip_h!
-    let pocket = round(35.0 + 2.0 * r.clearance);
-    let x_left = round(cx - pocket / 2.0);
-    let x_right = round(cx + pocket / 2.0);
-    let clip_h = 18.0_f64.min(bh);
-    // Left fixed hook extending -Y
-    out.push(box_step(0, false, None, [round(x_left - 4.0), -8.5, 0.0], [4.0, 8.5, clip_h], Some("join")));
-    out.push(box_step(0, false, None, [x_left, -8.5, 0.0], [3.0, 3.0, clip_h], Some("join")));
-    // Right spring latch extending -Y
-    out.push(box_step(0, false, None, [round(x_right + 1.5), -8.0, 0.0], [2.2, 8.0, clip_h], Some("join")));
-    out.push(box_step(0, false, None, [round(x_right - 1.0), -8.0, 0.0], [2.5, 2.5, clip_h], Some("join")));
-    let _ = clip_w;
+    out.extend(din_clip_steps(0, cx, r.clearance, 18.0_f64.min(bh)));
 
     // Optional terminal cutout on +Y wall
     if r.terminal_cutout_width >= 6.0 {
@@ -147,5 +135,29 @@ mod tests {
         let r = request(&json!({})).unwrap();
         assert_eq!(steps(&r, 0.0).iter().filter(|x| x.creates).count(), 2);
         assert!(request(&json!({"inner_length": 50.0, "terminal_cutout_width": 48.0})).is_err());
+    }
+}
+
+#[cfg(test)]
+mod output_pins {
+    use super::*;
+    use crate::common::fingerprint;
+
+    #[test]
+    fn din_enclosure_output_is_unchanged() {
+        let cases = [
+            json!({}),
+            json!({"inner_length": 70.0, "inner_width": 50.0, "inner_height": 30.0, "terminal_cutout_width": 25.0, "vents": true}),
+            json!({"inner_length": 45.0, "inner_height": 15.0, "terminal_cutout_width": 0.0, "vents": false, "clearance": 0.8}),
+            json!({"inner_length": 200.0, "inner_width": 160.0, "inner_height": 100.0, "wall": 6.0}),
+        ];
+        let got: Vec<u64> = cases
+            .iter()
+            .map(|p| request(p).map(|r| fingerprint(&steps(&r, 137.5))).unwrap_or(0))
+            .collect();
+        assert_eq!(
+            got,
+            vec![14920584488561797237, 14920584488561797237, 17836724458229950272, 16170379383375232858]
+        );
     }
 }

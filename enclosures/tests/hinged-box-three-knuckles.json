@@ -1,0 +1,5 @@
+{
+  "entry": "hinged-box",
+  "params": { "inner_length": 30.0, "inner_width": 25.0, "inner_height": 10.0, "lid_height": 6.0, "knuckles": 3, "latch": false },
+  "expect": { "model": { "body_count": 2 } }
+}

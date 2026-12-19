@@ -1,0 +1,5 @@
+{
+  "entry": "hinged-box",
+  "params": { "inner_length": 40.0, "knuckles": 9 },
+  "expect": { "error": "invalid_input" }
+}

@@ -1,0 +1,5 @@
+{
+  "entry": "sliding-lid-box",
+  "params": { "wall": 1.6 },
+  "expect": { "error": "invalid_input" }
+}
