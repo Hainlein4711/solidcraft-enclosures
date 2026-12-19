@@ -24,6 +24,12 @@ The plugin requests no folder access, no command groups, and no network permissi
 | `enclosures.hinged-box` | Hinged electronics case with interleaved rear hinge knuckles (filament or bolt pin) and optional front snap latch. |
 | `enclosures.din-enclosure` | 35 mm EN 60715 (TH35) DIN-rail electronics enclosure with integrated rail clip, terminal cutout, and vents. |
 
+### Preview (`v0.2.0`)
+
+| Sliding-lid box | Hinged box | ESP32 DevKit + cable hole |
+|---|---|---|
+| ![Sliding-lid box](images/sliding-lid-box.png) | ![Hinged box](images/hinged-box.png) | ![ESP32 DevKit enclosure](images/split-box-esp32-cable.png) |
+
 ## Feedback
 
 Found a bug or missing a board preset? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/enclosures) or open an issue on [GitHub Issues](https://github.com/Hainlein4711/solidcraft-enclosures/issues).

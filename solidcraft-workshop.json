@@ -53,6 +53,18 @@
     {
       "path": "images/split-box-compact.png",
       "role": "image"
+    },
+    {
+      "path": "images/sliding-lid-box.png",
+      "role": "image"
+    },
+    {
+      "path": "images/hinged-box.png",
+      "role": "image"
+    },
+    {
+      "path": "images/split-box-esp32-cable.png",
+      "role": "image"
     }
   ]
 }
