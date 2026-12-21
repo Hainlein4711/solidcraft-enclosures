@@ -60,6 +60,13 @@ All lengths in mm. The last four options are new in 0.3.0 and off by default, so
 |---|---|---|
 | ![Sliding-lid box](images/sliding-lid-box.png) | ![Hinged box](images/hinged-box.png) | ![ESP32 DevKit enclosure](images/split-box-esp32-cable.png) |
 
+## Works well with
+
+- **[KiCad PCB Importer](https://workshop.solidcraft.io/plugin/hainlein/kicad-import)** — Import your `.kicad_pcb` board outline, mounting holes, and component keep-outs before sizing a case.
+- **[Reference Parts](https://workshop.solidcraft.io/plugin/hainlein/reference-parts)** — Drop in dimensionally accurate Raspberry Pi, Arduino, ESP32, fan, or battery placeholders.
+- **[FDM Mounts & Hardware](https://workshop.solidcraft.io/plugin/hainlein/fdm-mounts)** — Cut USB-C, RJ45, XLR, or switch panel openings and add PCB snap clips.
+- **[FDM Toolkit](https://workshop.solidcraft.io/plugin/hainlein/fdm-toolkit)** — Add heat-set inserts, printable chamfers, and run a printability preflight check.
+
 ## Feedback
 
 Found a bug or missing a board preset? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/enclosures) or open an issue on [GitHub Issues](https://github.com/Hainlein4711/solidcraft-enclosures/issues). Every comment is read and answered.
