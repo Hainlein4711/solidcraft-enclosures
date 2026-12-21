@@ -45,6 +45,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     })
 }
 
+#[cfg(test)]
 pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
     steps_with_preview(r, origin_x, false)
 }
