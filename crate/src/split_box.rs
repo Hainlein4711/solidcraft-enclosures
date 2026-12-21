@@ -209,6 +209,10 @@ fn check_end_panels(r: &Request) -> Result<(), PlanError> {
 }
 
 pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
+    steps_with_preview(r, origin_x, false)
+}
+
+pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step> {
     let ol = round(r.inner_length + 2.0 * r.wall);
     let ow = round(r.inner_width + 2.0 * r.wall);
     let bh = round(r.base_thickness + r.inner_height);
@@ -318,7 +322,7 @@ pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
 
     // Optional ventilation slots on long walls
     if r.vents && r.inner_height >= 16.0 {
-        let slots = 6_usize;
+        let slots = if preview { 3_usize } else { 6_usize };
         let slot_w = 3.0;
         let pitch = ((r.inner_length - 24.0 - 2.0 * boss_shift) / slots as f64).min(12.0);
         if pitch >= 5.5 {

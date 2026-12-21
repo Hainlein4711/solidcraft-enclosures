@@ -8,5 +8,5 @@ wasm-tools component new crate/target/wasm32-unknown-unknown/release/enclosures.
 "$CLI" plugin check enclosures
 "$CLI" plugin test enclosures --require-cases
 rm -f enclosures.zip
-(cd enclosures && zip -q ../enclosures.zip plugin.json enclosures.wasm)
+(cd enclosures && zip -rq ../enclosures.zip plugin.json enclosures.wasm icons)
 echo "done: enclosures.zip"

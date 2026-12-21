@@ -77,7 +77,7 @@ jobs:
           (cd crate && cargo build --release --target wasm32-unknown-unknown)
           wasm-tools component new crate/target/wasm32-unknown-unknown/release/enclosures.wasm -o enclosures/enclosures.wasm
           zip_name="enclosures-$VERSION.zip"
-          (cd enclosures && zip -q "../$zip_name" plugin.json enclosures.wasm)
+          (cd enclosures && zip -rq "../$zip_name" plugin.json enclosures.wasm icons)
           unzip -l "$zip_name"
           sha256sum "$zip_name" > SHA256SUMS.txt
           cat SHA256SUMS.txt

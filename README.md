@@ -4,7 +4,7 @@
 
 Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures.
 
-**Requires SolidCraft 0.57.0 or newer.** If the install fails, update SolidCraft first.
+**Requires SolidCraft 0.68.0 or newer.** If the install fails, update SolidCraft first.
 
 ## Install
 

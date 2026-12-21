@@ -29,15 +29,27 @@ mod component {
         fn execute(entry: String, params: String) -> Result<String, PluginError> {
             let params: Value =
                 serde_json::from_str(&params).map_err(|e| invalid("params", e.to_string()))?;
-            match entry.as_str() {
+            let result = match entry.as_str() {
                 "split-box" => run_split(&params),
                 "snap-box" => run_snap(&params),
                 "din-enclosure" => run_din(&params),
                 "sliding-lid-box" => run_sliding(&params),
                 "hinged-box" => run_hinged(&params),
                 other => Err(invalid("entry", format!("unknown entry: {other}"))),
+            };
+            if result.is_ok() {
+                let _ = commands::run("view.fit", "{}");
             }
+            result
         }
+    }
+
+    fn is_preview() -> bool {
+        commands::run("plugin.preview", "{}")
+            .ok()
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            .and_then(|v| v.get("preview")?.as_bool())
+            .unwrap_or(false)
     }
 
     fn run_steps(steps: &[Step], fallbacks: &[&str]) -> Result<Vec<String>, PluginError> {
@@ -62,8 +74,9 @@ mod component {
     fn run_split(params: &Value) -> Result<String, PluginError> {
         let r = split_box::request(params).map_err(from_plan)?;
         let origin = common::origin_x(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let preview = is_preview();
         let names = run_steps(
-            &split_box::steps(&r, origin),
+            &split_box::steps_with_preview(&r, origin, preview),
             &[
                 split_box::BASE,
                 split_box::LID,
@@ -85,15 +98,17 @@ mod component {
     fn run_snap(params: &Value) -> Result<String, PluginError> {
         let r = snap_box::request(params).map_err(from_plan)?;
         let origin = common::origin_x(&parse(&commands::run("inspect.measure", "{}")?)?);
-        let names = run_steps(&snap_box::steps(&r, origin), &[snap_box::BASE, snap_box::LID])?;
+        let preview = is_preview();
+        let names = run_steps(&snap_box::steps_with_preview(&r, origin, preview), &[snap_box::BASE, snap_box::LID])?;
         Ok(snap_box::reply(&r, &names[0], &names[1]).to_string())
     }
 
     fn run_din(params: &Value) -> Result<String, PluginError> {
         let r = din_enclosure::request(params).map_err(from_plan)?;
         let origin = common::origin_x(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let preview = is_preview();
         let names = run_steps(
-            &din_enclosure::steps(&r, origin),
+            &din_enclosure::steps_with_preview(&r, origin, preview),
             &[din_enclosure::BASE, din_enclosure::LID],
         )?;
         Ok(din_enclosure::reply(&r, &names[0], &names[1]).to_string())
@@ -102,8 +117,9 @@ mod component {
     fn run_sliding(params: &Value) -> Result<String, PluginError> {
         let r = sliding_box::request(params).map_err(from_plan)?;
         let origin = common::origin_x(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let preview = is_preview();
         let names = run_steps(
-            &sliding_box::steps(&r, origin),
+            &sliding_box::steps_with_preview(&r, origin, preview),
             &[sliding_box::BASE, sliding_box::LID],
         )?;
         Ok(sliding_box::reply(&r, &names[0], &names[1]).to_string())

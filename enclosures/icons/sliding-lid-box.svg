@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Sliding Lid Box</title>
+  <path d="M10 26 L50 26 L50 52 L10 52 Z" fill="#328bd3" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M16 16 L56 16 L56 24 L16 24 Z" fill="#b9ddf8" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M42 20 L52 20" fill="none" stroke="#c06f00" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

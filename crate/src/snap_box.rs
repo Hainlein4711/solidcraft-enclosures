@@ -46,6 +46,10 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
 }
 
 pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
+    steps_with_preview(r, origin_x, false)
+}
+
+pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step> {
     let ol = round(r.inner_length + 2.0 * r.wall);
     let ow = round(r.inner_width + 2.0 * r.wall);
     let bh = round(r.wall + r.inner_height);
@@ -81,7 +85,7 @@ pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
     }
 
     if r.vents && r.inner_height >= 16.0 {
-        let slots = 4_usize;
+        let slots = if preview { 2_usize } else { 4_usize };
         let slot_w = 2.8;
         let pitch = 8.0;
         let span = (slots - 1) as f64 * pitch + slot_w;

@@ -3,9 +3,9 @@
   "id": "enclosures",
   "name": "Enclosures",
   "kind": "plugin",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "licence": "Apache-2.0",
-  "min_app_version": "0.57.0",
+  "min_app_version": "0.68.0",
   "summary": "Electronics boxes that close properly: screw, snap-fit, sliding-lid, hinged and DIN-rail enclosures with PCB standoffs, vents and swappable end panels.",
   "description": "README.md",
   "category": "enclosures",
@@ -23,7 +23,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "enclosures-0.3.1.zip",
+      "asset": "enclosures-0.3.2.zip",
       "role": "package"
     },
     {
