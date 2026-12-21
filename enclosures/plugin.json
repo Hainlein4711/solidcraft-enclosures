@@ -1,7 +1,7 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "min_host_version": "0.68.0",
   "description": "Parametric electronics enclosures: 2-piece screw boxes with PCB standoffs, exchangeable end panels and an optional DIN-rail clip, sliding-lid boxes, hinged cases, snap-fit boxes, and 35 mm DIN-rail boxes.",
   "capabilities": [
@@ -70,7 +70,8 @@
               "minimum": 1.4,
               "maximum": 8.0,
               "x-solidcraft-section": "Walls & lid fit",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#readme"
             },
             "base_thickness": {
               "type": "number",
@@ -111,18 +112,22 @@
               "oneOf": [
                 {
                   "const": "heat-set-m3",
-                  "title": "M3 heat-set inserts (Ø 4.0 mm)"
+                  "title": "M3 heat-set inserts (Ø 4.0 mm)",
+                  "x-solidcraft-image": "choices/screw-heatset.png"
                 },
                 {
                   "const": "self-tap-m3",
-                  "title": "M3 self-tapping (Ø 2.7 mm)"
+                  "title": "M3 self-tapping (Ø 2.7 mm)",
+                  "x-solidcraft-image": "choices/screw-selftap.png"
                 },
                 {
                   "const": "none",
-                  "title": "None"
+                  "title": "None",
+                  "x-solidcraft-image": "choices/screw-none.png"
                 }
               ],
-              "x-solidcraft-section": "Mounting & cooling"
+              "x-solidcraft-section": "Mounting & cooling",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#readme"
             },
             "mount_ears": {
               "type": "boolean",
@@ -141,38 +146,47 @@
               "oneOf": [
                 {
                   "const": "none",
-                  "title": "None"
+                  "title": "None",
+                  "x-solidcraft-image": "choices/pcb-none.png"
                 },
                 {
                   "const": "rpi",
-                  "title": "Raspberry Pi (58 × 49 mm)"
+                  "title": "Raspberry Pi (58 × 49 mm)",
+                  "x-solidcraft-image": "choices/pcb-rpi.png"
                 },
                 {
                   "const": "rpi-zero",
-                  "title": "Raspberry Pi Zero (58 × 23 mm)"
+                  "title": "Raspberry Pi Zero (58 × 23 mm)",
+                  "x-solidcraft-image": "choices/pcb-rpi-zero.png"
                 },
                 {
                   "const": "rpi-pico",
-                  "title": "Raspberry Pi Pico (47 × 11.4 mm)"
+                  "title": "Raspberry Pi Pico (47 × 11.4 mm)",
+                  "x-solidcraft-image": "choices/pcb-rpi-pico.png"
                 },
                 {
                   "const": "esp32-devkit",
-                  "title": "ESP32 DevKit (46 × 23 mm)"
+                  "title": "ESP32 DevKit (46 × 23 mm)",
+                  "x-solidcraft-image": "choices/pcb-esp32-devkit.png"
                 },
                 {
                   "const": "arduino-uno",
-                  "title": "Arduino Uno (66 × 53.3 mm)"
+                  "title": "Arduino Uno (66 × 53.3 mm)",
+                  "x-solidcraft-image": "choices/pcb-arduino-uno.png"
                 },
                 {
                   "const": "arduino-nano",
-                  "title": "Arduino Nano (40.6 × 15.2 mm)"
+                  "title": "Arduino Nano (40.6 × 15.2 mm)",
+                  "x-solidcraft-image": "choices/pcb-arduino-nano.png"
                 },
                 {
                   "const": "custom",
-                  "title": "Custom pitch"
+                  "title": "Custom pitch",
+                  "x-solidcraft-image": "choices/pcb-custom.png"
                 }
               ],
-              "x-solidcraft-section": "PCB standoffs & cable"
+              "x-solidcraft-section": "PCB standoffs & cable",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#readme"
             },
             "pcb_x_pitch": {
               "type": "number",
@@ -327,7 +341,8 @@
               "minimum": 1.4,
               "maximum": 6.0,
               "x-solidcraft-section": "Walls & snap fit",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#readme"
             },
             "clearance": {
               "type": "number",
@@ -402,7 +417,8 @@
               "minimum": 1.6,
               "maximum": 6.0,
               "x-solidcraft-section": "Walls & features",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#readme"
             },
             "clearance": {
               "type": "number",
@@ -471,7 +487,8 @@
               "minimum": 1.7,
               "maximum": 8.0,
               "x-solidcraft-section": "Walls & lid",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#readme"
             },
             "lid_thickness": {
               "type": "number",
@@ -546,7 +563,8 @@
               "minimum": 1.6,
               "maximum": 8.0,
               "x-solidcraft-section": "Walls & hinge",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#readme"
             },
             "lid_height": {
               "type": "number",
