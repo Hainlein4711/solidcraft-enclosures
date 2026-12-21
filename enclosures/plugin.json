@@ -1,7 +1,7 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "min_host_version": "0.57.0",
   "description": "Parametric electronics enclosures: 2-piece screw boxes with PCB standoffs, exchangeable end panels and an optional DIN-rail clip, sliding-lid boxes, hinged cases, snap-fit boxes, and 35 mm DIN-rail boxes.",
   "capabilities": ["commands@0.2"],

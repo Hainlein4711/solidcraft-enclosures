@@ -4,6 +4,8 @@
 
 Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures.
 
+**Requires SolidCraft 0.57.0 or newer.** If the install fails, update SolidCraft first.
+
 ## Install
 
 1. **SolidCraft Workshop:** Open Enclosures on [SolidCraft Workshop](https://workshop.solidcraft.io) and click **Open in SolidCraft**.
@@ -60,7 +62,7 @@ All lengths in mm. The last four options are new in 0.3.0 and off by default, so
 
 ## Feedback
 
-Found a bug or missing a board preset? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/enclosures) or open an issue on [GitHub Issues](https://github.com/Hainlein4711/solidcraft-enclosures/issues).
+Found a bug or missing a board preset? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/enclosures) or open an issue on [GitHub Issues](https://github.com/Hainlein4711/solidcraft-enclosures/issues). Every comment is read and answered.
 
 ## Build & Test
 

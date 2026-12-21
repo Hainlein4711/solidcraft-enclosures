@@ -3,10 +3,10 @@
   "id": "enclosures",
   "name": "Enclosures",
   "kind": "plugin",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
-  "summary": "Parametric 3D-printable electronics enclosures: screw boxes with PCB standoffs and swappable end panels, sliding-lid, hinged, snap-fit & DIN-rail boxes.",
+  "summary": "Electronics boxes that close properly: screw, snap-fit, sliding-lid, hinged and DIN-rail enclosures with PCB standoffs, vents and swappable end panels.",
   "description": "README.md",
   "category": "enclosures",
   "tags": [
@@ -23,7 +23,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "enclosures-0.3.0.zip",
+      "asset": "enclosures-0.3.1.zip",
       "role": "package"
     },
     {
