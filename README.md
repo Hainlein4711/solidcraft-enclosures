@@ -48,6 +48,10 @@ All lengths in mm. The last four options are new in 0.3.0 and off by default, so
 | `panel_groove_depth` | 1.2 | 0.6–4 | How far the groove reaches into the side walls and the floor. At least 0.8 mm of wall and of floor must remain, otherwise the entry reports an error on this field. |
 | `din_clip` | `false` | | A 35 mm TH35 (EN 60715) rail clip on the outside of the -Y side wall, the same clip as `din-enclosure`; needs an outer length of about 45 mm. |
 
+## In SolidCraft
+
+![Enclosures in SolidCraft](images/in-app.png)
+
 ### Preview (`v0.3.0`)
 
 | Front and back end panels, DIN-rail clip and cable hole in the back panel |
