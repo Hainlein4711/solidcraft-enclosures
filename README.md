@@ -49,7 +49,7 @@ All lengths in mm. Cutouts and the gasket groove are new in 0.4.0. All options a
 | `din_clip` | `false` | | A 35 mm TH35 (EN 60715) rail clip on the outside of the -Y side wall, the same clip as `din-enclosure`; needs an outer length of about 45 mm. |
 
 | `cutout_1` … `cutout_3` | `none` | see below | Up to three ready-made openings, each with its own face and position. |
-| `gasket_groove` | `false` | | A groove for round gasket cord in the base rim; the lid screws move into lugs outside it. |
+| `gasket_groove` | `false` | | A groove for round gasket cord in the base rim; the lid screws move into lugs on the end walls, outside the seal. |
 | `gasket_cord` | 2 | 1.5–4 | Diameter of the gasket cord. |
 
 ### Cutouts

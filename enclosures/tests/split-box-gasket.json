@@ -8,7 +8,7 @@
     "model": {
       "body_count": 2,
       "total": {
-        "volume_mm3": 89052.292
+        "volume_mm3": 88894.684
       }
     },
     "reply": {
@@ -22,8 +22,8 @@
           "cord_length_mm": 316.8
         },
         "outer_mm": [
-          111.0,
-          81.0,
+          112.6,
+          68.4,
           39.8
         ]
       }

@@ -21,11 +21,13 @@ const MIN_GASKET_LAND: f64 = 0.8;
 /// Groove width and depth per mm of cord: 25 % squeeze, and the cord fills about 80 % of the groove.
 const GASKET_WIDTH: f64 = 1.3;
 const GASKET_DEPTH: f64 = 0.75;
-/// Distance of a corner lug's screw outside the two walls, and how far the lug itself reaches.
-const LUG_SCREW: f64 = 2.5;
+/// Screw lugs of a gasketed box: they stand on the two end walls, flush with the side walls, and
+/// are joined over their full width. Distance of the screw from the end wall, reach and width.
+const LUG_SCREW: f64 = 3.3;
 const LUG_REACH: f64 = LUG_SCREW + BOSS_D / 2.0;
-/// How far a corner lug overlaps the box corner it is joined to.
-const LUG_OVERLAP: f64 = 2.0;
+const LUG_WIDTH: f64 = 9.0;
+/// How far a lug reaches into the wall it is joined to; less than the land beside the groove.
+const LUG_OVERLAP: f64 = 0.5;
 
 pub const BASE: &str = "Enclosure base";
 pub const LID: &str = "Enclosure lid";
@@ -66,7 +68,7 @@ impl Request {
         [round(self.inner_length + 2.0 * self.wall), round(self.inner_width + 2.0 * self.wall)]
     }
 
-    /// How far the corner lugs of a gasketed box reach beyond its walls.
+    /// How far the screw lugs of a gasketed box reach beyond its end walls.
     fn lug_reach(&self) -> f64 {
         if self.gasket_groove { LUG_REACH } else { 0.0 }
     }
@@ -145,6 +147,12 @@ impl Request {
                 if self.has_inner_bosses() && !has_panel {
                     obstacles.push((column(side_off), "screw boss"));
                     obstacles.push((column(ow - side_off), "screw boss"));
+                }
+                if self.gasket_groove {
+                    // Outside the wall, where a nut or a bezel needs its room.
+                    let top = self.base_thickness + self.inner_height;
+                    obstacles.push((Rect { min: [0.0, 0.0], max: [LUG_WIDTH, top] }, "screw lug"));
+                    obstacles.push((Rect { min: [ow - LUG_WIDTH, 0.0], max: [ow, top] }, "screw lug"));
                 }
                 if name == "back" && self.cable_hole_diameter >= 2.0 {
                     let at = if has_panel {
@@ -420,7 +428,7 @@ pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
 pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step> {
     let [ol, ow] = r.outer();
     let bh = round(r.base_thickness + r.inner_height);
-    // Corner lugs reach beyond the walls: keep the usual gaps to earlier bodies and the lid.
+    // Screw lugs reach beyond the end walls: keep the usual gaps to earlier bodies and the lid.
     let lug = r.lug_reach();
     let origin_x = round(origin_x + lug);
     let mut out = Vec::new();
@@ -551,12 +559,12 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
         out.extend(din_clip_steps(0, round(origin_x + ol / 2.0), r.clearance, 18.0_f64.min(bh)));
     }
 
-    // Optional gasket: screw lugs outside the corners and a cord groove along the base rim
-    let lugs = lug_corners(ol, ow);
+    // Optional gasket: screw lugs outside the end walls and a cord groove along the base rim
+    let lugs = screw_lugs(ol, ow);
     if r.gasket_groove {
         for (corner, [sx, sy]) in lugs {
-            let size = LUG_REACH + LUG_OVERLAP;
-            out.push(box_step(0, false, None, [round(origin_x + corner[0]), corner[1], 0.0], [size, size, bh], Some("join")));
+            let size = [LUG_REACH + LUG_OVERLAP, LUG_WIDTH];
+            out.push(box_step(0, false, None, [round(origin_x + corner[0]), corner[1], 0.0], [size[0], size[1], bh], Some("join")));
             out.push(cylinder_step(0, [round(origin_x + sx), sy, round(bh - 8.0)], hole_d, 9.0, "cut"));
         }
         let gw = r.gasket_width();
@@ -618,8 +626,8 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
 
     if r.gasket_groove {
         for (corner, [sx, sy]) in lugs {
-            let size = LUG_REACH + LUG_OVERLAP;
-            out.push(box_step(1, false, None, [round(lx0 + corner[0]), corner[1], 0.0], [size, size, r.lid_thickness], Some("join")));
+            let size = [LUG_REACH + LUG_OVERLAP, LUG_WIDTH];
+            out.push(box_step(1, false, None, [round(lx0 + corner[0]), corner[1], 0.0], [size[0], size[1], r.lid_thickness], Some("join")));
             out.push(cylinder_step(1, [round(lx0 + sx), sy, -OVERRUN], 3.4, r.lid_thickness + 2.0 * OVERRUN, "cut"));
         }
     }
@@ -678,16 +686,18 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     out
 }
 
-/// The corner lugs as (corner of the lug's box, screw centre), from the box's -X/-Y corner.
-fn lug_corners(ol: f64, ow: f64) -> [([f64; 2], [f64; 2]); 4] {
-    let near = -LUG_REACH;
-    let far = |len: f64| round(len - LUG_OVERLAP);
-    let screw = |len: f64| round(len + LUG_SCREW);
+/// The screw lugs as (corner of the lug's box, screw centre), from the box's -X/-Y corner.
+fn screw_lugs(ol: f64, ow: f64) -> [([f64; 2], [f64; 2]); 4] {
+    let mid = LUG_WIDTH / 2.0;
+    let far_x = round(ol - LUG_OVERLAP);
+    let far_y = round(ow - LUG_WIDTH);
+    let screw_x = round(ol + LUG_SCREW);
+    let screw_y = round(ow - mid);
     [
-        ([near, near], [-LUG_SCREW, -LUG_SCREW]),
-        ([far(ol), near], [screw(ol), -LUG_SCREW]),
-        ([far(ol), far(ow)], [screw(ol), screw(ow)]),
-        ([near, far(ow)], [-LUG_SCREW, screw(ow)]),
+        ([-LUG_REACH, 0.0], [-LUG_SCREW, mid]),
+        ([far_x, 0.0], [screw_x, mid]),
+        ([far_x, far_y], [screw_x, screw_y]),
+        ([-LUG_REACH, far_y], [-LUG_SCREW, screw_y]),
     ]
 }
 
@@ -744,9 +754,8 @@ pub fn reply(r: &Request, base: &str, lid: &str, panels: &[String]) -> Value {
     }
     if r.gasket_groove {
         let lugs = 2.0 * r.lug_reach();
-        let [ol, ow] = r.outer();
+        let [ol, _] = r.outer();
         v["outer_mm"][0] = json!(round(ol + lugs));
-        v["outer_mm"][1] = json!(round(ow + lugs));
         v["gasket"] = json!({
             "cord_mm": r.gasket_cord,
             "groove_mm": [r.gasket_width(), round(r.gasket_cord * GASKET_DEPTH)],
@@ -1107,16 +1116,16 @@ mod cutout_and_gasket_tests {
         let s = steps(&r, 0.0);
         let round_cuts: Vec<&Step> = s.iter().filter(|x| x.command == "solid.cylinder").collect();
         assert_eq!(round_cuts.len(), 8, "a pilot and a lid hole per corner, no inner bosses");
-        // The base moves by the 6.3 mm lug so that it keeps its distance to earlier bodies.
-        assert_eq!(round_cuts[0].params["base"], json!([3.8, -2.5, 29.4]));
+        // The base moves by the 7.1 mm lug so that it keeps its distance to earlier bodies.
+        assert_eq!(round_cuts[0].params["base"], json!([3.8, 4.5, 29.4]));
         // Groove: 2.6 wide with 0.8 on both sides, 1.5 deep from Z = 37.4.
-        assert!(s.iter().any(|x| x.params["corner"] == json!([7.1, 0.8, 35.9]) && x.params["length"] == json!(96.8) && x.params["width"] == json!(2.6)));
+        assert!(s.iter().any(|x| x.params["corner"] == json!([7.9, 0.8, 35.9]) && x.params["length"] == json!(96.8) && x.params["width"] == json!(2.6)));
         // Base and lid lugs keep the usual 12 mm between them.
         let lid = s.iter().find(|x| x.creates && x.part == 1).unwrap();
-        assert_eq!(lid.params["corner"][0], json!(6.3 + 98.4 + 12.0 + 12.6));
+        assert_eq!(lid.params["corner"][0], json!(131.7));
         let v = reply(&r, BASE, LID, &[]);
         assert_eq!(v["gasket"], json!({"cord_mm": 2.0, "groove_mm": [2.6, 1.5], "cord_length_mm": 316.8}));
-        assert_eq!(v["outer_mm"], json!([111.0, 81.0, 39.8]));
+        assert_eq!(v["outer_mm"], json!([112.6, 68.4, 39.8]));
     }
 
     #[test]
@@ -1127,6 +1136,9 @@ mod cutout_and_gasket_tests {
         assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "screw_style": "none"})), "screw_style");
         assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "vents": true})), "gasket_groove");
         assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "end_panels": "front"})), "gasket_groove");
+        // Lugs on the end walls keep their distance to a cutout there.
+        assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "cutout_1": "button-16", "cutout_1_across": 17.0})), "cutout_1");
+        assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "cutout_1": "button-16", "cutout_1_across": 16.0})), "accepted");
         // Off, the cord diameter does not matter.
         assert_eq!(field_of(json!({"gasket_cord": 4.0})), "accepted");
     }
