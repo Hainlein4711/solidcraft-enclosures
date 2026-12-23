@@ -2,7 +2,7 @@
 
 ![Enclosures overview](images/workshop-card.png)
 
-Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures.
+Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, ready-made cutouts, a gasket groove, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures.
 
 **Requires SolidCraft 0.68.0 or newer.** If the install fails, update SolidCraft first.
 
@@ -20,7 +20,7 @@ The plugin requests no folder access, no command groups, and no network permissi
 
 | Tool | Description |
 |---|---|
-| `enclosures.split-box` | 2-piece electronics box (base + lid side-by-side on `Z = 0`) with M3 heat-set or self-tap corner bosses, lip-and-groove rim, optional mounting ears, vents, end-wall cable hole, PCB standoffs (`RPi`, `RPi Zero`, `RPi Pico`, `ESP32 DevKit`, `Arduino Uno/Nano`, `custom`), exchangeable slide-in end panels, and a 35 mm DIN-rail clip. |
+| `enclosures.split-box` | 2-piece electronics box (base + lid side-by-side on `Z = 0`) with M3 heat-set or self-tap corner bosses, lip-and-groove rim, optional mounting ears, vents, end-wall cable hole, PCB standoffs (`RPi`, `RPi Zero`, `RPi Pico`, `ESP32 DevKit`, `Arduino Uno/Nano`, `custom`), exchangeable slide-in end panels, up to three ready-made cutouts, a gasket groove, and a 35 mm DIN-rail clip. |
 | `enclosures.snap-box` | Screwless snap-fit 2-piece enclosure with cantilever snap tabs and wall catch windows. |
 | `enclosures.sliding-lid-box` | Sliding-lid box with side slide grooves, optional vents, and matching sliding lid with thumb grip notch. |
 | `enclosures.hinged-box` | Hinged electronics case with interleaved rear hinge knuckles (filament or bolt pin) and optional front snap latch. |
@@ -28,7 +28,7 @@ The plugin requests no folder access, no command groups, and no network permissi
 
 ### `split-box` parameters
 
-All lengths in mm. The last four options are new in 0.3.0 and off by default, so earlier designs come out unchanged.
+All lengths in mm. Cutouts and the gasket groove are new in 0.4.0. All options are off by default, so earlier designs come out unchanged.
 
 | Parameter | Default | Range | What it does |
 |---|---|---|---|
@@ -48,9 +48,42 @@ All lengths in mm. The last four options are new in 0.3.0 and off by default, so
 | `panel_groove_depth` | 1.2 | 0.6–4 | How far the groove reaches into the side walls and the floor. At least 0.8 mm of wall and of floor must remain, otherwise the entry reports an error on this field. |
 | `din_clip` | `false` | | A 35 mm TH35 (EN 60715) rail clip on the outside of the -Y side wall, the same clip as `din-enclosure`; needs an outer length of about 45 mm. |
 
+| `cutout_1` … `cutout_3` | `none` | see below | Up to three ready-made openings, each with its own face and position. |
+| `gasket_groove` | `false` | | A groove for round gasket cord in the base rim; the lid screws move into lugs outside it. |
+| `gasket_cord` | 2 | 1.5–4 | Diameter of the gasket cord. |
+
+### Cutouts
+
+Pick the part, then the face. The cutout sits in the middle of the face; `cutout_1_across` and `cutout_1_up` move it (along +Y / +Z on the end walls, +X / +Z on the side walls, +X / +Y on the lid). With exchangeable end panels, a cutout on that end goes into the panel. A cutout that would hit a screw boss, the lid rim, vents, the cable hole, the DIN rail or another cutout is refused with a message that names the obstacle.
+
+| Cutout | Opening | Notes |
+|---|---|---|
+| `usb-c` | 13.6 × 7.8 mm | The whole plug housing passes, so the plug seats fully in a socket behind the wall. |
+| `dc-jack-8`, `dc-jack-11` | Ø 8.2, Ø 11.2 mm | Threaded 5.5 × 2.1 mm barrel jacks for an 8 mm or an 11 mm (DC-099) hole. |
+| `rocker-kcd1` | 19.4 × 13.4 mm | KCD1 snap-in rocker switch, 21 × 15 mm bezel. |
+| `toggle-6` | Ø 6.5 mm | Mini toggle switch with 6 mm thread. |
+| `button-12`, `button-16`, `button-19`, `button-22` | Ø 12.2, 16.2, 19.2, 22.3 mm | Panel push buttons. |
+| `oled-0.96`, `oled-1.3` | 24 × 13, 31.5 × 17 mm | Window over the lit area. Modules differ in their screw holes, so none are cut. |
+| `lcd-1602` | 72.6 × 25.4 mm | The metal bezel comes through; four Ø 3.2 mm holes at 75 × 31 mm. |
+| `custom-rect`, `custom-round` | 2–200 mm | Your own size: `cutout_1_width`, `cutout_1_height`. |
+
+Parts from different makers vary by a few tenths. Check yours against the opening before a long print.
+
+### Gasket groove
+
+`gasket_groove` cuts a closed groove into the top of the base walls, 1.3 × cord wide and 0.75 × cord deep, so the closed lid squeezes the cord by 25 %. The walls need 1.3 × cord + 1.6 mm: 4.2 mm for a 2 mm cord. The reply gives the cord length. Use soft silicone or foam cord and a stiff lid (3 mm or more on larger boxes). It cannot be combined with vents or slide-in end panels.
+
+This is splash protection. The box has no tested IP rating, and every cutout or cable hole needs a sealed part of its own. To print the seal itself in TPU, see [Joints / Gaskets](https://workshop.solidcraft.io/plugin/assodio89/joints) by assodio89.
+
 ## In SolidCraft
 
 ![Enclosures in SolidCraft](images/in-app.png)
+
+### Preview (`v0.4.0`)
+
+| Cutouts for LCD, USB-C and a push button | Gasket groove with outside screw lugs |
+|---|---|
+| ![Split box with cutouts](images/split-box-cutouts.png) | ![Split box with gasket groove](images/split-box-gasket.png) |
 
 ### Preview (`v0.3.0`)
 

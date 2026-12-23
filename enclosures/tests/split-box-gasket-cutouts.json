@@ -1,0 +1,18 @@
+{
+  "entry": "split-box",
+  "params": {
+    "wall": 4.2,
+    "gasket_groove": true,
+    "cutout_1": "dc-jack-11",
+    "cutout_2": "button-22",
+    "cutout_2_face": "front"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 86998.11
+      }
+    }
+  }
+}

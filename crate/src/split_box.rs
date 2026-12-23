@@ -4,6 +4,7 @@ use crate::common::{
     PlanError, Step, boolean, box_step, choice, cylinder_axis_step, cylinder_step, din_clip_span,
     din_clip_steps, field, number, round,
 };
+use crate::cutouts::{self, Cutout, Face, Rect, Shape};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
@@ -15,6 +16,16 @@ const PANEL_FRAME: f64 = 1.0;
 /// Gap between an end-panel groove and the screw boss moved behind it.
 const BOSS_GAP: f64 = 1.0;
 const MIN_PANEL_HEIGHT: f64 = 5.0;
+/// Wall material on each side of the gasket groove.
+const MIN_GASKET_LAND: f64 = 0.8;
+/// Groove width and depth per mm of cord: 25 % squeeze, and the cord fills about 80 % of the groove.
+const GASKET_WIDTH: f64 = 1.3;
+const GASKET_DEPTH: f64 = 0.75;
+/// Distance of a corner lug's screw outside the two walls, and how far the lug itself reaches.
+const LUG_SCREW: f64 = 2.5;
+const LUG_REACH: f64 = LUG_SCREW + BOSS_D / 2.0;
+/// How far a corner lug overlaps the box corner it is joined to.
+const LUG_OVERLAP: f64 = 2.0;
 
 pub const BASE: &str = "Enclosure base";
 pub const LID: &str = "Enclosure lid";
@@ -44,9 +55,169 @@ pub struct Request {
     pub panel_thickness: f64,
     pub panel_groove_depth: f64,
     pub din_clip: bool,
+    pub cutouts: Vec<Cutout>,
+    /// A cord groove in the base rim, with the lid screws in lugs outside it.
+    pub gasket_groove: bool,
+    pub gasket_cord: f64,
 }
 
 impl Request {
+    fn outer(&self) -> [f64; 2] {
+        [round(self.inner_length + 2.0 * self.wall), round(self.inner_width + 2.0 * self.wall)]
+    }
+
+    /// How far the corner lugs of a gasketed box reach beyond its walls.
+    fn lug_reach(&self) -> f64 {
+        if self.gasket_groove { LUG_REACH } else { 0.0 }
+    }
+
+    fn gasket_width(&self) -> f64 {
+        round(self.gasket_cord * GASKET_WIDTH)
+    }
+
+    /// Length of the groove's centre line, which runs along the middle of the walls.
+    fn gasket_length(&self) -> f64 {
+        let [ol, ow] = self.outer();
+        round(2.0 * (ol + ow - 2.0 * self.wall))
+    }
+
+    fn boss_height(&self) -> f64 {
+        round(self.inner_height - self.lip_height - self.clearance)
+    }
+
+    fn has_inner_bosses(&self) -> bool {
+        self.screw_style != "none" && !self.gasket_groove && self.boss_height() >= 4.0
+    }
+
+    /// Distance of the screw bosses from the outer faces of the -X and +X ends and the side walls.
+    fn boss_offsets(&self) -> (f64, f64, f64) {
+        let plain = round(self.wall + BOSS_D * 0.45);
+        let behind_panel = round(self.wall + self.slot_width() + BOSS_GAP + BOSS_D / 2.0);
+        (
+            if self.front_panel() { behind_panel } else { plain },
+            if self.back_panel() { behind_panel } else { plain },
+            plain,
+        )
+    }
+
+    /// The ventilation slots in one long wall as (x, z) corner and size, from the box's -X end.
+    fn vent_slots(&self, preview: bool) -> Vec<([f64; 2], [f64; 2])> {
+        if !self.vents || self.inner_height < 16.0 {
+            return Vec::new();
+        }
+        let [ol, _] = self.outer();
+        let (front_off, _, side_off) = self.boss_offsets();
+        let boss_shift = if self.front_panel() { front_off - side_off } else { 0.0 };
+        let slots = if preview { 3_usize } else { 6_usize };
+        let slot_w = 3.0;
+        let pitch = ((self.inner_length - 24.0 - 2.0 * boss_shift) / slots as f64).min(12.0);
+        if pitch < 5.5 {
+            return Vec::new();
+        }
+        let span = (slots - 1) as f64 * pitch + slot_w;
+        let x0 = (ol - span) / 2.0;
+        let height = (self.inner_height - 11.0).min(18.0);
+        (0..slots)
+            .map(|i| ([x0 + i as f64 * pitch, self.base_thickness + 5.0], [slot_w, height]))
+            .collect()
+    }
+
+    /// Where a cutout may go on a face, in box coordinates (the box's -X/-Y/bottom corner is 0).
+    fn face(&self, name: &str) -> Face {
+        const EDGE: f64 = 1.0;
+        let [ol, ow] = self.outer();
+        let (front_off, back_off, side_off) = self.boss_offsets();
+        let r = BOSS_D / 2.0;
+        // Walls: from above the floor to below the lid rim.
+        let z = [
+            self.base_thickness + EDGE,
+            self.base_thickness + self.inner_height - self.lip_height - self.clearance - EDGE,
+        ];
+        let mid_z = self.base_thickness + self.inner_height / 2.0;
+        let column = |at: f64| Rect { min: [at - r, 0.0], max: [at + r, self.base_thickness + self.inner_height] };
+        let mut obstacles = Vec::new();
+        match name {
+            "front" | "back" => {
+                let has_panel = if name == "front" { self.front_panel() } else { self.back_panel() };
+                // A panel shows only through the window in its frame.
+                let side = self.wall + if has_panel { PANEL_FRAME + EDGE } else { EDGE };
+                let bottom = if has_panel { z[0] + PANEL_FRAME } else { z[0] };
+                if self.has_inner_bosses() && !has_panel {
+                    obstacles.push((column(side_off), "screw boss"));
+                    obstacles.push((column(ow - side_off), "screw boss"));
+                }
+                if name == "back" && self.cable_hole_diameter >= 2.0 {
+                    let at = if has_panel {
+                        self.base_thickness - self.panel_groove_depth + self.panel_size()[0] / 2.0
+                    } else {
+                        mid_z
+                    };
+                    let d = self.cable_hole_diameter;
+                    obstacles.push((Rect::around([ow / 2.0, at], [d, d]), "cable hole"));
+                }
+                Face {
+                    center: [ow / 2.0, mid_z],
+                    area: Rect { min: [side, bottom], max: [ow - side, z[1]] },
+                    obstacles,
+                }
+            }
+            "left" | "right" => {
+                let end = |has_panel: bool| self.wall + EDGE + if has_panel { self.slot_width() } else { 0.0 };
+                if self.has_inner_bosses() {
+                    obstacles.push((column(front_off), "screw boss"));
+                    obstacles.push((column(ol - back_off), "screw boss"));
+                }
+                for (at, size) in self.vent_slots(false) {
+                    let max = [at[0] + size[0], at[1] + size[1]];
+                    obstacles.push((Rect { min: at, max }, "ventilation slots"));
+                }
+                if name == "left" && self.din_clip {
+                    // The rail runs over the full height between the clip's hooks.
+                    let half = din_clip_span(self.clearance) / 2.0;
+                    let rail = Rect { min: [ol / 2.0 - half, 0.0], max: [ol / 2.0 + half, z[1] + EDGE] };
+                    obstacles.push((rail, "DIN rail"));
+                }
+                Face {
+                    center: [ol / 2.0, mid_z],
+                    area: Rect {
+                        min: [end(self.front_panel()), z[0]],
+                        max: [ol - end(self.back_panel()), z[1]],
+                    },
+                    obstacles,
+                }
+            }
+            _ => {
+                let side = self.wall + self.clearance + self.rim_thickness() + EDGE;
+                if self.has_inner_bosses() {
+                    for x in [front_off, ol - back_off] {
+                        for y in [side_off, ow - side_off] {
+                            obstacles.push((Rect::around([x, y], [BOSS_D, BOSS_D]), "screw boss"));
+                        }
+                    }
+                }
+                Face {
+                    center: [ol / 2.0, ow / 2.0],
+                    area: Rect { min: [side, side], max: [ol - side, ow - side] },
+                    obstacles,
+                }
+            }
+        }
+    }
+
+    /// The body a cutout goes into: 0 base, 1 lid, 2 front panel, 3 back panel.
+    fn cutout_part(&self, c: &Cutout) -> usize {
+        match c.face.as_str() {
+            "lid" => 1,
+            "front" if self.front_panel() => 2,
+            "back" if self.back_panel() => 3,
+            _ => 0,
+        }
+    }
+
+    fn rim_thickness(&self) -> f64 {
+        1.8_f64.min(self.wall)
+    }
+
     fn front_panel(&self) -> bool {
         self.end_panels != "none"
     }
@@ -100,6 +271,9 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     let panel_thickness = number(params, "panel_thickness", 2.0, (1.2, 5.0))?;
     let panel_groove_depth = number(params, "panel_groove_depth", 1.2, (0.6, 4.0))?;
     let din_clip = boolean(params, "din_clip", false)?;
+    let cutouts = cutouts::request(params)?;
+    let gasket_groove = boolean(params, "gasket_groove", false)?;
+    let gasket_cord = number(params, "gasket_cord", 2.0, (1.5, 4.0))?;
 
     let (pcb_x_pitch, pcb_y_pitch) = match pcb_preset.as_str() {
         "rpi" => (58.0, 49.0),
@@ -146,8 +320,12 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
         panel_thickness,
         panel_groove_depth,
         din_clip,
+        cutouts,
+        gasket_groove,
+        gasket_cord,
     };
     check_end_panels(&r)?;
+    check_gasket(&r)?;
     if r.din_clip {
         let need = round(din_clip_span(r.clearance) + 1.0);
         if r.inner_length + 2.0 * r.wall < need {
@@ -157,7 +335,33 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
             ));
         }
     }
+    for (i, c) in r.cutouts.iter().enumerate() {
+        c.check(&r.face(&c.face), &r.cutouts[..i])?;
+    }
     Ok(r)
+}
+
+fn check_gasket(r: &Request) -> Result<(), PlanError> {
+    if !r.gasket_groove {
+        return Ok(());
+    }
+    if r.screw_style == "none" {
+        return Err(field("screw_style", "a gasket needs lid screws to press on it; choose a screw style"));
+    }
+    if r.end_panels != "none" {
+        return Err(field("gasket_groove", "cannot go around slide-in end panels; set end_panels to none"));
+    }
+    if r.vents {
+        return Err(field("gasket_groove", "makes no sense with ventilation slots; turn vents off"));
+    }
+    let need = round(r.gasket_width() + 2.0 * MIN_GASKET_LAND);
+    if r.wall < need {
+        return Err(field(
+            "wall",
+            format!("must be at least {need} mm for the groove of a {} mm gasket cord", r.gasket_cord),
+        ));
+    }
+    Ok(())
 }
 
 fn check_end_panels(r: &Request) -> Result<(), PlanError> {
@@ -214,9 +418,11 @@ pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
 }
 
 pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step> {
-    let ol = round(r.inner_length + 2.0 * r.wall);
-    let ow = round(r.inner_width + 2.0 * r.wall);
+    let [ol, ow] = r.outer();
     let bh = round(r.base_thickness + r.inner_height);
+    // Corner lugs reach beyond the walls: keep the usual gaps to earlier bodies and the lid.
+    let lug = r.lug_reach();
+    let origin_x = round(origin_x + lug);
     let mut out = Vec::new();
 
     // 1. Base (Part 0)
@@ -266,23 +472,18 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     }
 
     // Corner screw bosses (behind the groove at an end that has a panel)
-    let boss_d = BOSS_D;
-    let boss_off = round(r.wall + boss_d * 0.45);
-    let panel_boss_off = round(r.wall + slot + BOSS_GAP + boss_d / 2.0);
-    let front_off = if r.front_panel() { panel_boss_off } else { boss_off };
-    let back_off = if r.back_panel() { panel_boss_off } else { boss_off };
-    let boss_shift = if r.front_panel() { panel_boss_off - boss_off } else { 0.0 };
-    let boss_h = round(r.inner_height - r.lip_height - r.clearance);
+    let (front_off, back_off, boss_off) = r.boss_offsets();
+    let boss_h = r.boss_height();
     let screw_corners = [
         [round(origin_x + front_off), boss_off],
         [round(origin_x + ol - back_off), boss_off],
         [round(origin_x + ol - back_off), round(ow - boss_off)],
         [round(origin_x + front_off), round(ow - boss_off)],
     ];
-    if r.screw_style != "none" && boss_h >= 4.0 {
-        let hole_d = if r.screw_style == "heat-set-m3" { 4.0 } else { 2.7 };
+    let hole_d = if r.screw_style == "heat-set-m3" { 4.0 } else { 2.7 };
+    if r.has_inner_bosses() {
         for [bx, by] in screw_corners {
-            out.push(cylinder_step(0, [bx, by, r.base_thickness], boss_d, boss_h, "join"));
+            out.push(cylinder_step(0, [bx, by, r.base_thickness], BOSS_D, boss_h, "join"));
             out.push(cylinder_step(
                 0,
                 [bx, by, round(r.base_thickness + (boss_h - 8.0).max(1.0))],
@@ -322,20 +523,15 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     }
 
     // Optional ventilation slots on long walls
-    if r.vents && r.inner_height >= 16.0 {
-        let slots = if preview { 3_usize } else { 6_usize };
-        let slot_w = 3.0;
-        let pitch = ((r.inner_length - 24.0 - 2.0 * boss_shift) / slots as f64).min(12.0);
-        if pitch >= 5.5 {
-            let span = (slots - 1) as f64 * pitch + slot_w;
-            let sx0 = origin_x + (ol - span) / 2.0;
-            let sz0 = r.base_thickness + 5.0;
-            let sh = (r.inner_height - 11.0).min(18.0);
-            for i in 0..slots {
-                let sx = round(sx0 + i as f64 * pitch);
-                out.push(box_step(0, false, None, [sx, -OVERRUN, sz0], [slot_w, ow + 2.0 * OVERRUN, sh], Some("cut")));
-            }
-        }
+    for ([vx, vz], [vw, vh]) in r.vent_slots(preview) {
+        out.push(box_step(
+            0,
+            false,
+            None,
+            [round(origin_x + vx), -OVERRUN, vz],
+            [vw, ow + 2.0 * OVERRUN, vh],
+            Some("cut"),
+        ));
     }
 
     // Optional cable / gland pass-through hole on +X end wall (in the back panel when it has one)
@@ -355,14 +551,59 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
         out.extend(din_clip_steps(0, round(origin_x + ol / 2.0), r.clearance, 18.0_f64.min(bh)));
     }
 
+    // Optional gasket: screw lugs outside the corners and a cord groove along the base rim
+    let lugs = lug_corners(ol, ow);
+    if r.gasket_groove {
+        for (corner, [sx, sy]) in lugs {
+            let size = LUG_REACH + LUG_OVERLAP;
+            out.push(box_step(0, false, None, [round(origin_x + corner[0]), corner[1], 0.0], [size, size, bh], Some("join")));
+            out.push(cylinder_step(0, [round(origin_x + sx), sy, round(bh - 8.0)], hole_d, 9.0, "cut"));
+        }
+        let gw = r.gasket_width();
+        let gd = round(r.gasket_cord * GASKET_DEPTH);
+        let e = round((r.wall - gw) / 2.0);
+        let (gl, gy) = (round(ol - 2.0 * e), round(ow - 2.0 * e));
+        for (corner, size) in [
+            ([e, e], [gl, gw]),
+            ([e, ow - e - gw], [gl, gw]),
+            ([e, e], [gw, gy]),
+            ([ol - e - gw, e], [gw, gy]),
+        ] {
+            out.push(box_step(
+                0,
+                false,
+                None,
+                [round(origin_x + corner[0]), round(corner[1]), round(bh - gd)],
+                [size[0], size[1], round(gd + OVERRUN)],
+                Some("cut"),
+            ));
+        }
+    }
+
+    // Cutouts in the solid walls; those for an end panel or the lid follow with that part
+    for c in r.cutouts.iter().filter(|c| r.cutout_part(c) == 0) {
+        let [u, v] = c.center(&r.face(&c.face));
+        for o in &c.openings {
+            let (u, v) = (u + o.at[0], v + o.at[1]);
+            let depth = round(r.wall + 2.0 * OVERRUN);
+            let (along, base) = match c.face.as_str() {
+                "front" => ([1.0, 0.0, 0.0], [origin_x - OVERRUN, u, v]),
+                "back" => ([1.0, 0.0, 0.0], [origin_x + ol - r.wall - OVERRUN, u, v]),
+                "left" => ([0.0, 1.0, 0.0], [origin_x + u, -OVERRUN, v]),
+                _ => ([0.0, 1.0, 0.0], [origin_x + u, ow - r.wall - OVERRUN, v]),
+            };
+            out.push(opening_step(0, o.shape, base, along, depth));
+        }
+    }
+
     // 2. Lid (Part 1) laid flat next to base on Z = 0
-    let lx0 = round(origin_x + ol + LID_GAP);
+    let lx0 = round(origin_x + ol + LID_GAP + 2.0 * lug);
     out.push(box_step(1, true, Some(LID), [lx0, 0.0, 0.0], [ol, ow, r.lid_thickness], None));
 
     // Inner alignment rim on lid (+Z)
     let rim_l = round(r.inner_length - 2.0 * r.clearance);
     let rim_w = round(r.inner_width - 2.0 * r.clearance);
-    let rim_t = 1.8_f64.min(r.wall);
+    let rim_t = r.rim_thickness();
     let rim_x = round(lx0 + r.wall + r.clearance);
     let rim_y = round(r.wall + r.clearance);
     out.push(box_step(1, false, None, [rim_x, rim_y, r.lid_thickness], [rim_l, rim_w, r.lip_height], Some("join")));
@@ -375,8 +616,25 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
         Some("cut"),
     ));
 
+    if r.gasket_groove {
+        for (corner, [sx, sy]) in lugs {
+            let size = LUG_REACH + LUG_OVERLAP;
+            out.push(box_step(1, false, None, [round(lx0 + corner[0]), corner[1], 0.0], [size, size, r.lid_thickness], Some("join")));
+            out.push(cylinder_step(1, [round(lx0 + sx), sy, -OVERRUN], 3.4, r.lid_thickness + 2.0 * OVERRUN, "cut"));
+        }
+    }
+
+    // Cutouts in the lid. It lies on its outer face, turned over about X, so Y runs the other way.
+    for c in r.cutouts.iter().filter(|c| r.cutout_part(c) == 1) {
+        let [u, v] = c.center(&r.face(&c.face));
+        for o in &c.openings {
+            let base = [lx0 + u + o.at[0], ow - (v + o.at[1]), -OVERRUN];
+            out.push(opening_step(1, o.shape, base, [0.0, 0.0, 1.0], round(r.lid_thickness + 2.0 * OVERRUN)));
+        }
+    }
+
     // Lid corner screw holes
-    if r.screw_style != "none" && boss_h >= 4.0 {
+    if r.has_inner_bosses() {
         for [bx, by] in screw_corners {
             let lhx = round(lx0 + (bx - origin_x));
             out.push(cylinder_step(1, [lhx, by, -OVERRUN], 3.4, r.lid_thickness + r.lip_height + 2.0 * OVERRUN, "cut"));
@@ -400,10 +658,61 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
                 "cut",
             ));
         }
+        // Height runs along X from the groove bottom, width along Y from the side-wall groove.
+        for c in r.cutouts.iter().filter(|c| r.cutout_part(c) == part) {
+            let [u, v] = c.center(&r.face(&c.face));
+            for o in &c.openings {
+                let up = v + o.at[1] - (r.base_thickness - d);
+                let across = u + o.at[0] - (r.wall - d + r.clearance);
+                let turned = match o.shape {
+                    Shape::Rect(w, h) => Shape::Rect(h, w),
+                    round => round,
+                };
+                let base = [px + up, across, -OVERRUN];
+                out.push(opening_step(part, turned, base, [0.0, 0.0, 1.0], round(panel_t + 2.0 * OVERRUN)));
+            }
+        }
         px = round(px + panel_h + LID_GAP);
     }
 
     out
+}
+
+/// The corner lugs as (corner of the lug's box, screw centre), from the box's -X/-Y corner.
+fn lug_corners(ol: f64, ow: f64) -> [([f64; 2], [f64; 2]); 4] {
+    let near = -LUG_REACH;
+    let far = |len: f64| round(len - LUG_OVERLAP);
+    let screw = |len: f64| round(len + LUG_SCREW);
+    [
+        ([near, near], [-LUG_SCREW, -LUG_SCREW]),
+        ([far(ol), near], [screw(ol), -LUG_SCREW]),
+        ([far(ol), far(ow)], [screw(ol), screw(ow)]),
+        ([near, far(ow)], [-LUG_SCREW, screw(ow)]),
+    ]
+}
+
+/// Cuts one opening through a plate. `base` is the opening's centre where the cut starts and
+/// `along` the direction it runs. A rectangle's width lies along Y for X cuts, else along X.
+fn opening_step(part: usize, shape: Shape, base: [f64; 3], along: [f64; 3], depth: f64) -> Step {
+    match shape {
+        Shape::Round(d) => cylinder_axis_step(part, base, d, depth, Some(along), "cut"),
+        Shape::Rect(w, h) => {
+            let size = if along[0] > 0.0 {
+                [depth, w, h]
+            } else if along[1] > 0.0 {
+                [w, depth, h]
+            } else {
+                [w, h, depth]
+            };
+            let mut corner = base;
+            for i in 0..3 {
+                if along[i] == 0.0 {
+                    corner[i] -= size[i] / 2.0;
+                }
+            }
+            box_step(part, false, None, corner, size, Some("cut"))
+        }
+    }
 }
 
 pub fn reply(r: &Request, base: &str, lid: &str, panels: &[String]) -> Value {
@@ -428,6 +737,22 @@ pub fn reply(r: &Request, base: &str, lid: &str, panels: &[String]) -> Value {
         v["din_clip"] = json!(true);
         v["rail_standard"] = json!("EN 60715 TH35 (35 mm)");
         notes.push("The DIN-rail clip stands out of the -Y side wall from Z = 0; print flat without supports.");
+    }
+    if !r.cutouts.is_empty() {
+        v["cutouts"] = r.cutouts.iter().map(|c| c.reply(&r.face(&c.face))).collect();
+        notes.push("Cutout centres are box coordinates (Y, Z on the end walls, X, Z on the side walls, X, Y on the lid) from the box's lower -X/-Y corner.");
+    }
+    if r.gasket_groove {
+        let lugs = 2.0 * r.lug_reach();
+        let [ol, ow] = r.outer();
+        v["outer_mm"][0] = json!(round(ol + lugs));
+        v["outer_mm"][1] = json!(round(ow + lugs));
+        v["gasket"] = json!({
+            "cord_mm": r.gasket_cord,
+            "groove_mm": [r.gasket_width(), round(r.gasket_cord * GASKET_DEPTH)],
+            "cord_length_mm": r.gasket_length(),
+        });
+        notes.push("Lay soft round cord into the groove, ends butted along a straight side. Splash protection only: the box has no tested IP rating, and every cutout or cable hole needs a sealed part of its own.");
     }
     if let Some(list) = v["notes"].as_array_mut() {
         list.extend(notes.into_iter().map(Value::from));
@@ -690,5 +1015,134 @@ mod end_panel_and_din_clip_tests {
         assert!(built > 0);
         assert!(request(&json!([])).is_err());
         assert!(request(&json!({"end_panels": "front", "panel_thickness": f64::NAN})).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod cutout_and_gasket_tests {
+    use super::*;
+
+    fn field_of(params: Value) -> &'static str {
+        match request(&params) {
+            Err(PlanError::Field { field, .. }) => field,
+            Ok(_) => "accepted",
+        }
+    }
+
+    fn cuts(params: Value) -> Vec<Step> {
+        // Only the steps the cutouts add to the same box without them.
+        let with = steps(&request(&params).unwrap(), 0.0);
+        let mut plain = params;
+        for key in ["cutout_1", "cutout_2", "cutout_3"] {
+            plain[key] = json!("none");
+        }
+        let without = steps(&request(&plain).unwrap(), 0.0);
+        with.into_iter().filter(|s| !without.contains(s)).collect()
+    }
+
+    #[test]
+    fn a_wall_cutout_goes_through_its_own_wall_only() {
+        // Outer 94.8 x 64.8, wall 2.4; wall middle at Z = 2.4 + 17.5 = 19.9.
+        let c = cuts(json!({"cutout_1": "usb-c", "cutout_1_across": 5.0, "cutout_1_up": -4.0}));
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].part, 0);
+        assert_eq!(c[0].params["corner"], json!([91.4, 30.6, 12.0]));
+        assert_eq!(c[0].params["length"], json!(4.4));
+        assert_eq!(c[0].params["width"], json!(13.6));
+        assert_eq!(c[0].params["height"], json!(7.8));
+
+        let c = cuts(json!({"cutout_1": "button-16", "cutout_1_face": "left"}));
+        assert_eq!(c[0].params["base"], json!([47.4, -1.0, 19.9]));
+        assert_eq!(c[0].params["axis"], json!([0.0, 1.0, 0.0]));
+        assert_eq!(c[0].params["diameter"], json!(16.2));
+    }
+
+    #[test]
+    fn a_lid_cutout_is_mirrored_because_the_lid_prints_upside_down() {
+        let c = cuts(json!({"cutout_1": "button-12", "cutout_1_face": "lid", "cutout_1_across": 10.0, "cutout_1_up": 8.0}));
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].part, 1);
+        // Lid at X = 94.8 + 12; box centre (47.4, 32.4) + (10, 8), Y turned over: 64.8 - 40.4.
+        assert_eq!(c[0].params["base"], json!([164.2, 24.4, -1.0]));
+        let lcd = cuts(json!({"cutout_1": "lcd-1602", "cutout_1_face": "lid"}));
+        assert_eq!(lcd.len(), 5, "window and four screw holes");
+    }
+
+    #[test]
+    fn an_end_panel_takes_the_cutout_of_its_face() {
+        let c = cuts(json!({"end_panels": "front", "cutout_1": "rocker-kcd1", "cutout_1_face": "front", "cutout_1_across": 6.0}));
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].part, 2);
+        // Panel at X = 213.6, its bottom at box Z 1.2 and its side at box Y 1.45: centre (19.9 - 1.2, 38.4 - 1.45).
+        assert_eq!(c[0].params["corner"], json!([225.6, 27.25, -1.0]));
+        assert_eq!(c[0].params["length"], json!(13.4));
+        assert_eq!(c[0].params["width"], json!(19.4));
+        // The other end stays a solid wall.
+        assert_eq!(cuts(json!({"end_panels": "front", "cutout_1": "usb-c"}))[0].part, 0);
+    }
+
+    #[test]
+    fn cutouts_that_hit_something_are_field_errors() {
+        assert_eq!(field_of(json!({"cutout_1": "lcd-1602"})), "cutout_1");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_up": 12.0})), "cutout_1");
+        // Next to a corner boss: fine without screws.
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_across": 20.0})), "cutout_1");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_across": 20.0, "screw_style": "none"})), "accepted");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cable_hole_diameter": 6.0})), "cutout_1");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cable_hole_diameter": 6.0, "cutout_1_across": 12.0})), "accepted");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_face": "right", "vents": true})), "cutout_1");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_face": "left", "din_clip": true})), "cutout_1");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_face": "right", "din_clip": true})), "accepted");
+        // Two on one face.
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_3": "button-12"})), "cutout_3");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_across": -9.0, "cutout_3": "button-12", "cutout_3_across": 9.0})), "accepted");
+        assert_eq!(field_of(json!({"cutout_2": "custom-rect", "cutout_2_width": 1.0})), "cutout_2_width");
+        assert_eq!(field_of(json!({"cutout_2": "vga"})), "cutout_2");
+        assert_eq!(field_of(json!({"cutout_2": "usb-c", "cutout_2_face": "floor"})), "cutout_2_face");
+    }
+
+    #[test]
+    fn gasket_puts_the_screws_outside_the_groove() {
+        let r = request(&json!({"gasket_groove": true, "wall": 4.2})).unwrap();
+        let s = steps(&r, 0.0);
+        let round_cuts: Vec<&Step> = s.iter().filter(|x| x.command == "solid.cylinder").collect();
+        assert_eq!(round_cuts.len(), 8, "a pilot and a lid hole per corner, no inner bosses");
+        // The base moves by the 6.3 mm lug so that it keeps its distance to earlier bodies.
+        assert_eq!(round_cuts[0].params["base"], json!([3.8, -2.5, 29.4]));
+        // Groove: 2.6 wide with 0.8 on both sides, 1.5 deep from Z = 37.4.
+        assert!(s.iter().any(|x| x.params["corner"] == json!([7.1, 0.8, 35.9]) && x.params["length"] == json!(96.8) && x.params["width"] == json!(2.6)));
+        // Base and lid lugs keep the usual 12 mm between them.
+        let lid = s.iter().find(|x| x.creates && x.part == 1).unwrap();
+        assert_eq!(lid.params["corner"][0], json!(6.3 + 98.4 + 12.0 + 12.6));
+        let v = reply(&r, BASE, LID, &[]);
+        assert_eq!(v["gasket"], json!({"cord_mm": 2.0, "groove_mm": [2.6, 1.5], "cord_length_mm": 316.8}));
+        assert_eq!(v["outer_mm"], json!([111.0, 81.0, 39.8]));
+    }
+
+    #[test]
+    fn gasket_needs_a_thick_wall_screws_and_a_closed_box() {
+        assert_eq!(field_of(json!({"gasket_groove": true})), "wall");
+        assert_eq!(field_of(json!({"gasket_groove": true, "wall": 5.0, "gasket_cord": 3.0})), "wall");
+        assert_eq!(field_of(json!({"gasket_groove": true, "wall": 5.5, "gasket_cord": 3.0})), "accepted");
+        assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "screw_style": "none"})), "screw_style");
+        assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "vents": true})), "gasket_groove");
+        assert_eq!(field_of(json!({"gasket_groove": true, "wall": 4.2, "end_panels": "front"})), "gasket_groove");
+        // Off, the cord diameter does not matter.
+        assert_eq!(field_of(json!({"gasket_cord": 4.0})), "accepted");
+    }
+
+    #[test]
+    fn hostile_params_never_panic() {
+        for v in [json!(null), json!(1e308), json!(-1e308), json!("lid"), json!([1]), json!(150.0), json!(true)] {
+            for key in ["cutout_1", "cutout_1_face", "cutout_1_across", "cutout_1_up", "cutout_1_width", "cutout_1_height", "gasket_groove", "gasket_cord", "inner_height", "wall"] {
+                for face in ["front", "back", "left", "right", "lid"] {
+                    let mut p = json!({"cutout_1": "custom-rect", "cutout_1_face": face, "wall": 5.0, "gasket_groove": true});
+                    p[key] = v.clone();
+                    if let Ok(r) = request(&p) {
+                        assert!(!steps(&r, 0.0).is_empty());
+                    }
+                }
+            }
+        }
     }
 }

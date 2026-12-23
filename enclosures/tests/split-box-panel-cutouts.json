@@ -1,0 +1,21 @@
+{
+  "entry": "split-box",
+  "params": {
+    "screw_style": "none",
+    "end_panels": "front-back",
+    "cutout_1": "rocker-kcd1",
+    "cutout_1_face": "front",
+    "cutout_2": "dc-jack-8",
+    "cutout_2_across": -10.0,
+    "cutout_3": "button-12",
+    "cutout_3_across": 10.0
+  },
+  "expect": {
+    "model": {
+      "body_count": 4,
+      "total": {
+        "volume_mm3": 54102.394
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "entry": "split-box",
+  "params": {
+    "wall": 4.2,
+    "gasket_groove": true
+  },
+  "expect": {
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 89052.292
+      }
+    },
+    "reply": {
+      "result": {
+        "gasket": {
+          "cord_mm": 2.0,
+          "groove_mm": [
+            2.6,
+            1.5
+          ],
+          "cord_length_mm": 316.8
+        },
+        "outer_mm": [
+          111.0,
+          81.0,
+          39.8
+        ]
+      }
+    }
+  }
+}
