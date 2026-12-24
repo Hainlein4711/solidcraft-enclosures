@@ -3,7 +3,7 @@
   "id": "enclosures",
   "name": "Enclosures",
   "kind": "plugin",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "licence": "Apache-2.0",
   "min_app_version": "0.68.0",
   "summary": "Electronics boxes that close properly: screw, snap, sliding, hinged and DIN-rail, with cutouts for USB-C, switches and displays, gasket groove and standoffs.",
@@ -23,7 +23,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "enclosures-0.4.0.zip",
+      "asset": "enclosures-0.4.1.zip",
       "role": "package"
     },
     {
