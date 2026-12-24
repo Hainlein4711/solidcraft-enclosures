@@ -1,6 +1,7 @@
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 mod common;
+mod cutouts;
 mod din_enclosure;
 mod hinged_box;
 mod sliding_box;

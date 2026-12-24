@@ -1,0 +1,10 @@
+{
+  "entry": "split-box",
+  "params": {
+    "gasket_groove": true
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "at least 4.2 mm"
+  }
+}

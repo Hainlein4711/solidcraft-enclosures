@@ -1,0 +1,11 @@
+{
+  "entry": "split-box",
+  "params": {
+    "cutout_1": "usb-c",
+    "cutout_2": "button-12"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "overlaps cutout_1"
+  }
+}

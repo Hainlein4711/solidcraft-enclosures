@@ -1,9 +1,9 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "min_host_version": "0.68.0",
-  "description": "Parametric electronics enclosures: 2-piece screw boxes with PCB standoffs, exchangeable end panels and an optional DIN-rail clip, sliding-lid boxes, hinged cases, snap-fit boxes, and 35 mm DIN-rail boxes.",
+  "description": "Parametric electronics enclosures: screw boxes with PCB standoffs, cutouts for USB-C, switches and displays, end panels, gasket groove and DIN-rail clip; sliding-lid, hinged, snap-fit and DIN-rail boxes.",
   "capabilities": [
     "commands@0.2"
   ],
@@ -294,6 +294,187 @@
               "type": "boolean",
               "title": "35 mm DIN-rail clip (-Y side wall)",
               "default": false
+            },
+            "cutout_1": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 1",
+              "x-solidcraft-section": "Cutouts",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#cutouts"
+            },
+            "cutout_1_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 1 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 1 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 1 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 1 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_1_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 1 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_2": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 2"
+            },
+            "cutout_2_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 2 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 2 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 2 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 2 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_2_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 2 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_3": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 3"
+            },
+            "cutout_3_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 3 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 3 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 3 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 3 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_3_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 3 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "eq": "custom-rect"
+              }
+            },
+            "gasket_groove": {
+              "type": "boolean",
+              "title": "Gasket groove in the rim",
+              "default": false,
+              "description": "Moves the lid screws into lugs on the end walls, outside the groove. Needs a wall of 1.3 x cord + 1.6 mm (4.2 mm for a 2 mm cord).",
+              "x-solidcraft-section": "Splash protection",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#gasket-groove"
+            },
+            "gasket_cord": {
+              "type": "number",
+              "title": "Gasket cord diameter",
+              "default": 2.0,
+              "minimum": 1.5,
+              "maximum": 4.0,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "gasket_groove",
+                "eq": true
+              }
             }
           },
           "x-solidcraft-submit-label": "Create Split Box",
@@ -612,5 +793,135 @@
   },
   "updates": {
     "github": "Hainlein4711/solidcraft-enclosures"
+  },
+  "$defs": {
+    "cutout": {
+      "type": "string",
+      "title": "Cutout",
+      "default": "none",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "None"
+        },
+        {
+          "const": "usb-c",
+          "title": "USB-C plug (13.6 × 7.8 mm)"
+        },
+        {
+          "const": "dc-jack-8",
+          "title": "DC barrel jack, 8 mm thread (Ø 8.2 mm)"
+        },
+        {
+          "const": "dc-jack-11",
+          "title": "DC barrel jack DC-099, 11 mm hole (Ø 11.2 mm)"
+        },
+        {
+          "const": "rocker-kcd1",
+          "title": "Rocker switch KCD1 (19.4 × 13.4 mm)"
+        },
+        {
+          "const": "toggle-6",
+          "title": "Mini toggle switch, 6 mm (Ø 6.5 mm)"
+        },
+        {
+          "const": "button-12",
+          "title": "Push button 12 mm (Ø 12.2 mm)"
+        },
+        {
+          "const": "button-16",
+          "title": "Push button 16 mm (Ø 16.2 mm)"
+        },
+        {
+          "const": "button-19",
+          "title": "Push button 19 mm (Ø 19.2 mm)"
+        },
+        {
+          "const": "button-22",
+          "title": "Push button 22 mm (Ø 22.3 mm)"
+        },
+        {
+          "const": "oled-0.96",
+          "title": "OLED 0.96\" window (24 × 13 mm)"
+        },
+        {
+          "const": "oled-1.3",
+          "title": "OLED 1.3\" window (31.5 × 17 mm)"
+        },
+        {
+          "const": "lcd-1602",
+          "title": "LCD 1602 with screw holes (72.6 × 25.4 mm)"
+        },
+        {
+          "const": "custom-rect",
+          "title": "Custom rectangle"
+        },
+        {
+          "const": "custom-round",
+          "title": "Custom round hole"
+        }
+      ]
+    },
+    "cutout_face": {
+      "type": "string",
+      "title": "Face",
+      "default": "back",
+      "oneOf": [
+        {
+          "const": "back",
+          "title": "Back end (+X)"
+        },
+        {
+          "const": "front",
+          "title": "Front end (-X)"
+        },
+        {
+          "const": "left",
+          "title": "Left side (-Y)"
+        },
+        {
+          "const": "right",
+          "title": "Right side (+Y)"
+        },
+        {
+          "const": "lid",
+          "title": "Lid"
+        }
+      ]
+    },
+    "cutout_across": {
+      "type": "number",
+      "title": "Offset across",
+      "default": 0.0,
+      "minimum": -150.0,
+      "maximum": 150.0,
+      "unit": "mm",
+      "description": "From the middle of the face, along +Y on the end walls and +X on the side walls and the lid."
+    },
+    "cutout_up": {
+      "type": "number",
+      "title": "Offset up",
+      "default": 0.0,
+      "minimum": -125.0,
+      "maximum": 125.0,
+      "unit": "mm",
+      "description": "From the middle of the face, along +Z on the walls and +Y on the lid."
+    },
+    "cutout_width": {
+      "type": "number",
+      "title": "Width or diameter",
+      "default": 20.0,
+      "minimum": 2.0,
+      "maximum": 200.0,
+      "unit": "mm"
+    },
+    "cutout_height": {
+      "type": "number",
+      "title": "Height",
+      "default": 10.0,
+      "minimum": 2.0,
+      "maximum": 200.0,
+      "unit": "mm"
+    }
   }
 }
