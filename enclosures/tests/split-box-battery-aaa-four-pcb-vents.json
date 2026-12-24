@@ -1,0 +1,17 @@
+{
+  "entry": "split-box",
+  "params": {
+    "battery": "aaa",
+    "battery_count": 4,
+    "inner_width": 90.0,
+    "pcb_preset": "rpi-pico",
+    "vents": true,
+    "cutout_1": "cable-5",
+    "cutout_1_across": 25.0
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

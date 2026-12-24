@@ -2,7 +2,7 @@
 
 ![Enclosures overview](images/workshop-card.png)
 
-Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, a gasket groove, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures. Every box takes up to three ready-made cutouts for connectors, switches, buttons and displays.
+Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, a gasket groove, a battery compartment, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures. Every box takes up to three ready-made cutouts for connectors, switches, buttons and displays.
 
 **Requires SolidCraft 0.68.0 or newer.** If the install fails, update SolidCraft first.
 
@@ -20,7 +20,7 @@ The plugin requests no folder access, no command groups, and no network permissi
 
 | Tool | Description |
 |---|---|
-| `enclosures.split-box` | 2-piece electronics box (base + lid side-by-side on `Z = 0`) with M3 heat-set or self-tap corner bosses, lip-and-groove rim, optional mounting ears, vents, end-wall cable hole, PCB standoffs (`RPi`, `RPi Zero`, `RPi Pico`, `ESP32 DevKit`, `Arduino Uno/Nano`, `custom`), exchangeable slide-in end panels, up to three ready-made cutouts, a gasket groove, and a 35 mm DIN-rail clip. |
+| `enclosures.split-box` | 2-piece electronics box (base + lid side-by-side on `Z = 0`) with M3 heat-set or self-tap corner bosses, lip-and-groove rim, optional mounting ears, vents, end-wall cable hole, PCB standoffs (`RPi`, `RPi Zero`, `RPi Pico`, `ESP32 DevKit`, `Arduino Uno/Nano`, `custom`), exchangeable slide-in end panels, up to three ready-made cutouts, a gasket groove, a battery compartment (AA, AAA, 18650), and a 35 mm DIN-rail clip. |
 | `enclosures.snap-box` | Screwless snap-fit 2-piece enclosure with cantilever snap tabs that click into windows in the wall when the lid is fully down. |
 | `enclosures.sliding-lid-box` | Sliding-lid box with side slide grooves, optional vents, and matching sliding lid with thumb grip notch. |
 | `enclosures.hinged-box` | Hinged electronics case with interleaved rear hinge knuckles (filament or bolt pin) and optional front snap latch. |
@@ -28,7 +28,7 @@ The plugin requests no folder access, no command groups, and no network permissi
 
 ### `split-box` parameters
 
-All lengths in mm. Cutouts and the gasket groove are new in 0.4.0. All options are off by default, so earlier designs come out unchanged.
+All lengths in mm. Cutouts and the gasket groove are new in 0.4.0, the battery compartment in 0.7.0. All options are off by default, so earlier designs come out unchanged.
 
 | Parameter | Default | Range | What it does |
 |---|---|---|---|
@@ -47,10 +47,14 @@ All lengths in mm. Cutouts and the gasket groove are new in 0.4.0. All options a
 | `panel_thickness` | 2.0 | 1.2–5 | Thickness of the end panels; the groove is this plus 2 × `clearance` wide. |
 | `panel_groove_depth` | 1.2 | 0.6–4 | How far the groove reaches into the side walls and the floor. At least 0.8 mm of wall and of floor must remain, otherwise the entry reports an error on this field. |
 | `din_clip` | `false` | | A 35 mm TH35 (EN 60715) rail clip on the outside of the -Y side wall, the same clip as `din-enclosure`; needs an outer length of about 45 mm. |
-
 | `cutout_1` … `cutout_3` | `none` | see below | Up to three ready-made openings, each with its own face and position. |
 | `gasket_groove` | `false` | | A groove for round gasket cord in the base rim; the lid screws move into lugs on the end walls, outside the seal. |
 | `gasket_cord` | 2 | 1.5–4 | Diameter of the gasket cord. |
+| `battery` | `none` | `aa`, `aaa`, `18650`, `18650-protected` | A [battery compartment](#battery-compartment) on the floor along the -Y wall. |
+| `battery_count` | 2 | 1–4 | Number of cells, side by side. |
+| `battery_contact_width` | 12 (AAA: 10) | 6–18 | Width of your contact plates. |
+| `battery_contact_thickness` | 0.4 | 0.2–1.5 | Thickness of your contact plates. |
+| `battery_spring_room` | 4 | 1–12 | Length of the pressed spring, measured from the lips in front of the plate. |
 
 ### Cutouts
 
@@ -95,6 +99,23 @@ Do not rely on a printed rib alone for mains cables.
 `gasket_groove` cuts a closed groove into the top of the base walls, 1.3 × cord wide and 0.75 × cord deep, so the closed lid squeezes the cord by 25 %. The walls need 1.3 × cord + 1.6 mm: 4.2 mm for a 2 mm cord. The reply gives the cord length. Use soft silicone or foam cord and a stiff lid (3 mm or more on larger boxes). It cannot be combined with vents or slide-in end panels.
 
 This is splash protection. The box has no tested IP rating, and every cutout or cable hole needs a sealed part of its own. To print the seal itself in TPU, see [Joints / Gaskets](https://workshop.solidcraft.io/plugin/assodio89/joints) by assodio89.
+
+### Battery compartment
+
+New in 0.7.0, in `split-box` only. `battery` adds a compartment for 1 to 4 cells lying side by side along the -Y wall. Each end of a cell has a slot for a bought contact plate, pushed in from above, with an opening for its solder tab and wire. The walls are lowered in the middle, so fingers reach the cells.
+
+| Cell | Largest cell | Inner length from | Inner height from | Compartment width for 1 / 2 / 3 / 4 cells |
+|---|---|---|---|---|
+| `aaa` | Ø 10.5 × 44.5 mm | 75.2 mm | 14.3 mm | 12.7 / 25.0 / 37.3 / 49.6 mm |
+| `aa` | Ø 14.5 × 50.5 mm | 81.2 mm | 18.3 mm | 16.7 / 33.0 / 49.3 / 65.6 mm |
+| `18650` | Ø 18.6 × 65.5 mm | 96.2 mm | 22.4 mm | 20.8 / 41.2 / 61.6 / 82.0 mm |
+| `18650-protected` | Ø 19 × 70.5 mm | 101.2 mm | 22.8 mm | 21.2 / 42.0 / 62.8 / 83.6 mm |
+
+The inner sizes hold for the default walls, screws and lid rim; a box that is too small is refused with the size it needs. PCB standoffs move into the room that is left, and vents are cut into the +Y wall only.
+
+- **Contact plates differ between makers.** Measure yours and set width, thickness and spring room before you print. A short test print with one cell is worth it.
+- **Wiring** sets series or parallel. The plugin does not mark the polarity.
+- **18650 cells** need their own protection circuit against short circuit, overcharge and deep discharge, and a charger made for them. The compartment provides none of that. Do not close a charging circuit into a box without checking how warm it gets.
 
 ## In SolidCraft
 

@@ -1,7 +1,7 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "min_host_version": "0.68.0",
   "description": "Parametric electronics enclosures: screw boxes with PCB standoffs, cutouts for USB-C, switches and displays, end panels, gasket groove and DIN-rail clip; sliding-lid, hinged, snap-fit and DIN-rail boxes.",
   "capabilities": [
@@ -474,6 +474,101 @@
               "x-solidcraft-visible-when": {
                 "field": "gasket_groove",
                 "eq": true
+              }
+            },
+            "battery": {
+              "type": "string",
+              "title": "Battery compartment",
+              "default": "none",
+              "oneOf": [
+                {
+                  "const": "none",
+                  "title": "None"
+                },
+                {
+                  "const": "aa",
+                  "title": "AA"
+                },
+                {
+                  "const": "aaa",
+                  "title": "AAA"
+                },
+                {
+                  "const": "18650",
+                  "title": "18650 without protection circuit (65 mm)"
+                },
+                {
+                  "const": "18650-protected",
+                  "title": "18650 with protection circuit (up to 70 mm)"
+                }
+              ],
+              "x-solidcraft-section": "Battery",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#battery-compartment"
+            },
+            "battery_count": {
+              "type": "integer",
+              "title": "Number of cells",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 4,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "battery",
+                  "eq": "none"
+                }
+              }
+            },
+            "battery_contact_width": {
+              "type": "number",
+              "title": "Contact plate width",
+              "description": "Measure your contact plates; they differ between makers.",
+              "default": 12.0,
+              "minimum": 6.0,
+              "maximum": 18.0,
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "battery",
+                    "eq": "aaa"
+                  },
+                  "value": 10.0
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "battery",
+                  "eq": "none"
+                }
+              }
+            },
+            "battery_contact_thickness": {
+              "type": "number",
+              "title": "Contact plate thickness",
+              "default": 0.4,
+              "minimum": 0.2,
+              "maximum": 1.5,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "battery",
+                  "eq": "none"
+                }
+              }
+            },
+            "battery_spring_room": {
+              "type": "number",
+              "title": "Room for the pressed spring",
+              "description": "Length of the spring when a cell is in, measured from the lips in front of the plate.",
+              "default": 4.0,
+              "minimum": 1.0,
+              "maximum": 12.0,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "battery",
+                  "eq": "none"
+                }
               }
             }
           },

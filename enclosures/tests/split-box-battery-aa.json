@@ -1,0 +1,11 @@
+{
+  "entry": "split-box",
+  "params": {
+    "battery": "aa"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

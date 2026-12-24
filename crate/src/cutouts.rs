@@ -153,7 +153,7 @@ impl Rect {
         })
     }
 
-    fn closer_than(&self, other: &Rect, gap: f64) -> bool {
+    pub fn closer_than(&self, other: &Rect, gap: f64) -> bool {
         (0..2).all(|i| {
             other.min[i] < self.max[i] + gap - 1e-6 && self.min[i] < other.max[i] + gap - 1e-6
         })

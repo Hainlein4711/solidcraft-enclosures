@@ -1,0 +1,10 @@
+{
+  "entry": "split-box",
+  "params": {
+    "battery": "18650"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "must be at least 96.2 mm for the battery compartment"
+  }
+}
