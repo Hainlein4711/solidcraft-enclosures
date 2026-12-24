@@ -21,10 +21,10 @@ The plugin requests no folder access, no command groups, and no network permissi
 | Tool | Description |
 |---|---|
 | `enclosures.split-box` | 2-piece electronics box (base + lid side-by-side on `Z = 0`) with M3 heat-set or self-tap corner bosses, lip-and-groove rim, optional mounting ears, vents, end-wall cable hole, PCB standoffs (`RPi`, `RPi Zero`, `RPi Pico`, `ESP32 DevKit`, `Arduino Uno/Nano`, `custom`), exchangeable slide-in end panels, up to three ready-made cutouts, a gasket groove, and a 35 mm DIN-rail clip. |
-| `enclosures.snap-box` | Screwless snap-fit 2-piece enclosure with cantilever snap tabs and wall catch windows. |
+| `enclosures.snap-box` | Screwless snap-fit 2-piece enclosure with cantilever snap tabs that click into windows in the wall when the lid is fully down. |
 | `enclosures.sliding-lid-box` | Sliding-lid box with side slide grooves, optional vents, and matching sliding lid with thumb grip notch. |
 | `enclosures.hinged-box` | Hinged electronics case with interleaved rear hinge knuckles (filament or bolt pin) and optional front snap latch. |
-| `enclosures.din-enclosure` | 35 mm EN 60715 (TH35) DIN-rail electronics enclosure with integrated rail clip, terminal cutout, and vents. |
+| `enclosures.din-enclosure` | 35 mm EN 60715 (TH35) DIN-rail electronics enclosure with integrated rail clip (fixed hook on one side, spring latch on the other, for rail flanges 1.0 to 1.5 mm thick), terminal cutout, and vents. |
 
 ### `split-box` parameters
 

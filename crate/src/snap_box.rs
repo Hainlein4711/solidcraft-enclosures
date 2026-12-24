@@ -4,6 +4,12 @@ use crate::common::{PlanError, Step, boolean, box_step, cylinder_step, field, nu
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
+/// Lid snap tabs: their height and that of the catch nub at the tip, both measured from the lid plate.
+const TAB_HEIGHT: f64 = 6.2;
+const NUB_HEIGHT: f64 = 2.2;
+/// Room around a nub in its window: little above, so the lid sits tight, more below.
+const NUB_PLAY_TOP: f64 = 0.15;
+const NUB_PLAY_BOTTOM: f64 = 0.35;
 
 pub const BASE: &str = "Snap box base";
 pub const LID: &str = "Snap box lid";
@@ -70,8 +76,9 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     // Snap catch windows on long walls (Y = 0 and Y = ow - wall)
     let tab_w = 14.0_f64.min(r.inner_length * 0.35);
     let win_w = round(tab_w + 2.0 * r.clearance);
-    let win_h = 3.0;
-    let win_z = round(bh - 5.0);
+    // The lid plate rests on the rim, so a nub ends up this far below it.
+    let win_z = round(bh - TAB_HEIGHT - NUB_PLAY_BOTTOM);
+    let win_h = round(NUB_HEIGHT + NUB_PLAY_TOP + NUB_PLAY_BOTTOM);
     let wx = round(origin_x + (ol - win_w) / 2.0);
     out.push(box_step(0, false, None, [wx, -OVERRUN, win_z], [win_w, ow + 2.0 * OVERRUN, win_h], Some("cut")));
 
@@ -117,13 +124,12 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
 
     // 2 Cantilever snap tabs with outward catch nubs
     let tx = round(lx0 + (ol - tab_w) / 2.0);
-    let tab_h = 6.2;
     for ty in [rim_y, round(rim_y + rim_w - rim_t)] {
-        out.push(box_step(1, false, None, [tx, ty, r.wall], [tab_w, rim_t, tab_h], Some("join")));
+        out.push(box_step(1, false, None, [tx, ty, r.wall], [tab_w, rim_t, TAB_HEIGHT], Some("join")));
     }
     // Outward catch nubs
-    out.push(box_step(1, false, None, [tx, round(rim_y - 1.0), round(r.wall + tab_h - 2.2)], [tab_w, 1.0, 2.2], Some("join")));
-    out.push(box_step(1, false, None, [tx, round(rim_y + rim_w), round(r.wall + tab_h - 2.2)], [tab_w, 1.0, 2.2], Some("join")));
+    out.push(box_step(1, false, None, [tx, round(rim_y - 1.0), round(r.wall + TAB_HEIGHT - NUB_HEIGHT)], [tab_w, 1.0, NUB_HEIGHT], Some("join")));
+    out.push(box_step(1, false, None, [tx, round(rim_y + rim_w), round(r.wall + TAB_HEIGHT - NUB_HEIGHT)], [tab_w, 1.0, NUB_HEIGHT], Some("join")));
 
     out
 }
@@ -147,5 +153,40 @@ mod tests {
     fn builds_snap_box() {
         let r = request(&json!({"vents": true})).unwrap();
         assert_eq!(steps(&r, 0.0).iter().filter(|x| x.creates).count(), 2);
+    }
+}
+
+#[cfg(test)]
+mod function_tests {
+    use super::*;
+    use crate::probe::{Model, Y, Z};
+
+    /// With the lid pushed fully down, the catch nubs must sit inside the wall windows.
+    #[test]
+    fn closed_lid_snaps_into_the_windows() {
+        for p in [
+            json!({}),
+            json!({"inner_length": 25.0, "inner_width": 25.0, "inner_height": 12.0}),
+            json!({"wall": 1.4, "clearance": 0.05}),
+            json!({"wall": 6.0, "inner_height": 120.0, "clearance": 0.8, "lid_lip": 10.0}),
+        ] {
+            let r = request(&p).unwrap();
+            let s = steps(&r, 0.0);
+            let (base, lid) = (Model::new(&s, 0), Model::new(&s, 1));
+            let ol = r.inner_length + 2.0 * r.wall;
+            let top = r.wall + r.inner_height;
+            // Depths below the rim of the base; the lid plate rests on the rim.
+            let wall_mid = [ol / 2.0, r.wall / 2.0, 0.003];
+            let (window_low, window_high) = base.gaps(wall_mid, Z, top)[0];
+            let window = (top - window_high, top - window_low);
+            let beside_rim = [ol + LID_GAP + ol / 2.0, r.wall + r.clearance - 0.5, r.wall + 0.003];
+            let nub = *lid.runs(beside_rim, Z, 20.0).last().unwrap();
+            assert!(nub.0 >= window.0 && nub.1 <= window.1, "{p}: nub {nub:?}, window {window:?}");
+            // And it holds the lid down without noticeable play.
+            assert!(nub.0 - window.0 <= 0.3, "{p}: {} mm play", nub.0 - window.0);
+            // The nub still reaches into the wall once the rim clearance is used up.
+            let reach = lid.runs([beside_rim[0], 0.003, r.wall + nub.0 + 1.0], Y, r.wall + 3.0)[0].0;
+            assert!(reach < r.wall, "{p}: nub starts at {reach}");
+        }
     }
 }

@@ -2,6 +2,8 @@
 
 mod common;
 mod cutouts;
+#[cfg(test)]
+mod probe;
 mod din_enclosure;
 mod hinged_box;
 mod sliding_box;
