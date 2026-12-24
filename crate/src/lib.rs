@@ -6,6 +6,7 @@ mod cutouts;
 mod probe;
 mod din_enclosure;
 mod hinged_box;
+mod host;
 mod sliding_box;
 mod snap_box;
 mod split_box;
@@ -14,7 +15,6 @@ mod split_box;
 mod component {
     wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
 
-    use craft::plugin::commands;
     use craft::plugin::types::{FieldFailure, PluginError};
     use exports::craft::plugin::entry::Guest;
     use serde_json::{Value, json};
@@ -22,14 +22,57 @@ mod component {
     use crate::common::{self, PlanError, Step};
     use crate::din_enclosure;
     use crate::hinged_box;
+    use crate::host;
     use crate::sliding_box;
     use crate::snap_box;
     use crate::split_box;
+
+    /// The host's commands, with a free name for every new named body.
+    mod commands {
+        use std::cell::RefCell;
+
+        use super::craft::plugin::commands;
+        use super::{PluginError, Value, json};
+        use crate::host;
+
+        thread_local! {
+            /// This run's last `inspect.measure` reply: the names the design has.
+            static MEASURED: RefCell<Option<String>> = const { RefCell::new(None) };
+        }
+
+        /// Forgets the last run's design.
+        pub fn start() {
+            MEASURED.set(None);
+        }
+
+        pub fn run(command: &str, args: &str) -> Result<String, PluginError> {
+            if command == "inspect.measure" {
+                let reply = commands::run(command, args)?;
+                MEASURED.set(Some(reply.clone()));
+                return Ok(reply);
+            }
+            if !args.contains("\"body_name\"") {
+                return commands::run(command, args);
+            }
+            let mut call: Value = super::parse(args)?;
+            if MEASURED.with_borrow(Option::is_none) {
+                run("inspect.measure", "{}")?;
+            }
+            if let Some(wanted) = call["body_name"].as_str() {
+                let name = MEASURED.with_borrow(|reply| {
+                    host::free_name(wanted, reply.as_deref().unwrap_or_default())
+                });
+                call["body_name"] = json!(name);
+            }
+            commands::run(command, &call.to_string())
+        }
+    }
 
     struct Plugin;
 
     impl Guest for Plugin {
         fn execute(entry: String, params: String) -> Result<String, PluginError> {
+            commands::start();
             let params: Value =
                 serde_json::from_str(&params).map_err(|e| invalid("params", e.to_string()))?;
             let result = match entry.as_str() {
@@ -43,7 +86,7 @@ mod component {
             if result.is_ok() {
                 let _ = commands::run("view.fit", "{}");
             }
-            result
+            result.map_err(|e| name_field(&entry, e))
         }
     }
 
@@ -157,6 +200,17 @@ mod component {
     fn from_plan(e: PlanError) -> PluginError {
         match e {
             PlanError::Field { field, reason } => invalid(field, reason),
+        }
+    }
+
+    /// The error with its field's dialog title in the text.
+    fn name_field(entry: &str, error: PluginError) -> PluginError {
+        match error {
+            PluginError::InvalidInput(FieldFailure { field, reason }) => {
+                let reason = host::explain(entry, &field, &reason);
+                PluginError::InvalidInput(FieldFailure { field, reason })
+            }
+            other => other,
         }
     }
 

@@ -10,6 +10,8 @@ const NUB_HEIGHT: f64 = 2.2;
 /// Room around a nub in its window: little above, so the lid sits tight, more below.
 const NUB_PLAY_TOP: f64 = 0.15;
 const NUB_PLAY_BOTTOM: f64 = 0.35;
+/// How far a mounting ear reaches beyond its end wall.
+const EAR_REACH: f64 = 11.0;
 
 pub const BASE: &str = "Snap box base";
 pub const LID: &str = "Snap box lid";
@@ -60,6 +62,9 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     let ol = round(r.inner_length + 2.0 * r.wall);
     let ow = round(r.inner_width + 2.0 * r.wall);
     let bh = round(r.wall + r.inner_height);
+    // The ears reach beyond the end walls: keep the usual gaps to earlier bodies and the lid.
+    let reach = if r.mount_ears { EAR_REACH } else { 0.0 };
+    let origin_x = round(origin_x + reach);
     let mut out = Vec::new();
 
     // Base
@@ -83,7 +88,7 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     out.push(box_step(0, false, None, [wx, -OVERRUN, win_z], [win_w, ow + 2.0 * OVERRUN, win_h], Some("cut")));
 
     if r.mount_ears {
-        let ear_w = 11.0;
+        let ear_w = EAR_REACH;
         let ear_d = ow.min(24.0);
         let ear_y = round((ow - ear_d) / 2.0);
         for ex in [round(origin_x - ear_w), round(origin_x + ol)] {
@@ -105,7 +110,7 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     }
 
     // Lid laid flat beside base
-    let lx0 = round(origin_x + ol + LID_GAP);
+    let lx0 = round(origin_x + ol + LID_GAP + reach);
     out.push(box_step(1, true, Some(LID), [lx0, 0.0, 0.0], [ol, ow, r.wall], None));
     let rim_l = round(r.inner_length - 2.0 * r.clearance);
     let rim_w = round(r.inner_width - 2.0 * r.clearance);
@@ -153,6 +158,17 @@ mod tests {
     fn builds_snap_box() {
         let r = request(&json!({"vents": true})).unwrap();
         assert_eq!(steps(&r, 0.0).iter().filter(|x| x.creates).count(), 2);
+    }
+
+    #[test]
+    fn mounting_ears_keep_the_gaps_to_earlier_bodies_and_the_lid() {
+        let r = request(&json!({"mount_ears": true})).unwrap();
+        let ol = round(r.inner_length + 2.0 * r.wall);
+        let s = steps(&r, 100.0);
+        let corner = |x: &Step| x.params["corner"][0].as_f64().unwrap();
+        let made: Vec<f64> = s.iter().filter(|x| x.creates).map(corner).collect();
+        assert_eq!(made[0] - EAR_REACH, 100.0);
+        assert_eq!(round(made[1] - (made[0] + ol + EAR_REACH)), LID_GAP);
     }
 }
 
