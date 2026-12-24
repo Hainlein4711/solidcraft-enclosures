@@ -8,6 +8,8 @@ use crate::cutouts::{self, Cutout, Face, Rect, Shape};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
+/// How far a mounting ear reaches beyond its end wall.
+const EAR_REACH: f64 = 12.0;
 const BOSS_D: f64 = 7.6;
 /// Wall material that must stay behind an end-panel groove, in the side walls and the floor.
 const MIN_GROOVE_SKIN: f64 = 0.8;
@@ -71,6 +73,12 @@ impl Request {
     /// How far the screw lugs of a gasketed box reach beyond its end walls.
     fn lug_reach(&self) -> f64 {
         if self.gasket_groove { LUG_REACH } else { 0.0 }
+    }
+
+    /// How far the base reaches beyond its end walls: screw lugs or mounting ears.
+    fn base_reach(&self) -> f64 {
+        let ears = if self.mount_ears { EAR_REACH } else { 0.0 };
+        self.lug_reach().max(ears)
     }
 
     fn gasket_width(&self) -> f64 {
@@ -428,9 +436,11 @@ pub fn steps(r: &Request, origin_x: f64) -> Vec<Step> {
 pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step> {
     let [ol, ow] = r.outer();
     let bh = round(r.base_thickness + r.inner_height);
-    // Screw lugs reach beyond the end walls: keep the usual gaps to earlier bodies and the lid.
+    // Screw lugs and mounting ears reach beyond the end walls: keep the usual gaps to earlier
+    // bodies and the lid.
     let lug = r.lug_reach();
-    let origin_x = round(origin_x + lug);
+    let reach = r.base_reach();
+    let origin_x = round(origin_x + reach);
     let mut out = Vec::new();
 
     // 1. Base (Part 0)
@@ -521,7 +531,7 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
 
     // Optional side mounting ears
     if r.mount_ears {
-        let ear_w = 12.0;
+        let ear_w = EAR_REACH;
         let ear_d = ow.min(28.0);
         let ear_y = round((ow - ear_d) / 2.0);
         for ex in [round(origin_x - ear_w), round(origin_x + ol)] {
@@ -605,7 +615,7 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     }
 
     // 2. Lid (Part 1) laid flat next to base on Z = 0
-    let lx0 = round(origin_x + ol + LID_GAP + 2.0 * lug);
+    let lx0 = round(origin_x + ol + LID_GAP + reach + lug);
     out.push(box_step(1, true, Some(LID), [lx0, 0.0, 0.0], [ol, ow, r.lid_thickness], None));
 
     // Inner alignment rim on lid (+Z)
@@ -779,6 +789,17 @@ mod tests {
         assert_eq!(steps(&r, 0.0).iter().filter(|x| x.creates).count(), 2);
         assert!(request(&json!({"inner_length": 25.0, "pcb_preset": "rpi"})).is_err());
     }
+
+    #[test]
+    fn mounting_ears_keep_the_gaps_to_earlier_bodies_and_the_lid() {
+        let r = request(&json!({"mount_ears": true})).unwrap();
+        let [ol, _] = r.outer();
+        let s = steps(&r, 100.0);
+        let corner = |x: &Step| x.params["corner"][0].as_f64().unwrap();
+        let made: Vec<f64> = s.iter().filter(|x| x.creates).map(corner).collect();
+        assert_eq!(made[0] - EAR_REACH, 100.0);
+        assert_eq!(round(made[1] - (made[0] + ol + EAR_REACH)), LID_GAP);
+    }
 }
 
 #[cfg(test)]
@@ -812,11 +833,11 @@ mod output_pins {
                 7916719139372730239,
                 7916719139372730239,
                 17391956349185079239,
-                4377044825095435536,
+                4644506784999372222, // mounting ears: moved to keep the gaps since 0.4.1
                 6017003444991258504,
                 4916572734508780626,
                 16664210469064191217,
-                12231051105844187085,
+                4636917836534568015, // mounting ears, as above
             ]
         );
     }
