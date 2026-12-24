@@ -4,7 +4,7 @@ use crate::common::{
     PlanError, Step, boolean, box_step, choice, cylinder_axis_step, cylinder_step, din_clip_span,
     din_clip_steps, field, number, round,
 };
-use crate::cutouts::{self, Cutout, EDGE, Face, Rect, Shape, Shell, Turned, opening_step};
+use crate::cutouts::{self, Cutout, EDGE, Face, Rect, Rib, Shape, Shell, Turned, opening_step};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
@@ -17,6 +17,7 @@ const MIN_GROOVE_SKIN: f64 = 0.8;
 const PANEL_FRAME: f64 = 1.0;
 /// Gap between an end-panel groove and the screw boss moved behind it.
 const BOSS_GAP: f64 = 1.0;
+const STANDOFF_D: f64 = 6.0;
 const MIN_PANEL_HEIGHT: f64 = 5.0;
 /// Wall material on each side of the gasket groove.
 const MIN_GASKET_LAND: f64 = 0.8;
@@ -226,6 +227,43 @@ impl Request {
         }
     }
 
+    /// The strain relief rib behind a cable hole in a face; it stays clear of an end panel.
+    fn rib(&self, face: &str) -> Rib {
+        let panel = match face {
+            "front" => self.front_panel(),
+            "back" => self.back_panel(),
+            _ => false,
+        };
+        if panel {
+            Rib::behind_panel(round(self.wall + self.slot_width() + EDGE), self.base_thickness)
+        } else {
+            Rib::on_wall(self.wall, self.base_thickness)
+        }
+    }
+
+    /// What already stands on the floor, in box coordinates.
+    fn floor_blocks(&self) -> Vec<(Rect, &'static str)> {
+        let [ol, ow] = self.outer();
+        let mut out = Vec::new();
+        if self.has_inner_bosses() {
+            let (front, back, side) = self.boss_offsets();
+            for x in [front, ol - back] {
+                for y in [side, ow - side] {
+                    out.push((Rect::around([x, y], [BOSS_D, BOSS_D]), "a screw boss"));
+                }
+            }
+        }
+        if self.pcb_preset != "none" {
+            for sx in [-0.5, 0.5] {
+                for sy in [-0.5, 0.5] {
+                    let at = [ol / 2.0 + sx * self.pcb_x_pitch, ow / 2.0 + sy * self.pcb_y_pitch];
+                    out.push((Rect::around(at, [STANDOFF_D, STANDOFF_D]), "a PCB standoff"));
+                }
+            }
+        }
+        out
+    }
+
     fn rim_thickness(&self) -> f64 {
         1.8_f64.min(self.wall)
     }
@@ -348,6 +386,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
         }
     }
     cutouts::check_all(&r.cutouts, |name| r.face(name))?;
+    cutouts::check_ribs(&r.cutouts, r.outer(), &r.floor_blocks(), |name| r.face(name), |name| r.rib(name))?;
     Ok(r)
 }
 
@@ -518,7 +557,7 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
             [cx + dx, cy + dy],
             [cx - dx, cy + dy],
         ] {
-            out.push(cylinder_step(0, [round(sx), round(sy), r.base_thickness], 6.0, r.standoff_height, "join"));
+            out.push(cylinder_step(0, [round(sx), round(sy), r.base_thickness], STANDOFF_D, r.standoff_height, "join"));
             out.push(cylinder_step(0, [round(sx), round(sy), round(r.base_thickness + 0.8)], 2.6, r.standoff_height, "cut"));
         }
     }
@@ -597,6 +636,9 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     for c in r.cutouts.iter().filter(|c| r.cutout_part(c) == 0) {
         out.extend(cutouts::wall_steps(0, c, &r.face(&c.face), &shell));
     }
+    for c in r.cutouts.iter().filter(|c| c.has_rib()) {
+        out.extend(r.rib(&c.face).steps(0, c, &r.face(&c.face), &shell));
+    }
 
     // 2. Lid (Part 1) laid flat next to base on Z = 0
     let lx0 = round(origin_x + ol + LID_GAP + reach + lug);
@@ -670,6 +712,8 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
                 let base = [px + up, across, -OVERRUN];
                 out.push(opening_step(part, turned, base, [0.0, 0.0, 1.0], round(panel_t + 2.0 * OVERRUN)));
             }
+            let centre = [px + v - (r.base_thickness - d), u - (r.wall - d + r.clearance), cutouts::GLAND_WALL];
+            out.extend(c.nut_pocket_step(part, centre, panel_t));
         }
         px = round(px + panel_h + LID_GAP);
     }

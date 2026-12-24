@@ -1,0 +1,14 @@
+{
+  "entry": "split-box",
+  "params": {
+    "end_panels": "front-back",
+    "cutout_1": "cable-7",
+    "cutout_2": "cable-10",
+    "cutout_2_face": "right"
+  },
+  "expect": {
+    "model": {
+      "body_count": 4
+    }
+  }
+}

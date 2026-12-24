@@ -1,0 +1,16 @@
+{
+  "entry": "split-box",
+  "params": {
+    "gasket_groove": true,
+    "wall": 4.2,
+    "inner_height": 40.0,
+    "cutout_1": "gland-m20",
+    "cutout_2": "gland-m12",
+    "cutout_2_face": "front"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

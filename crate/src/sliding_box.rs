@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use crate::common::{PlanError, Step, boolean, box_step, field, number, round};
-use crate::cutouts::{self, Cutout, EDGE, Face, Rect, Shell};
+use crate::cutouts::{self, Cutout, EDGE, Face, Rect, Rib, Shell};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
@@ -92,6 +92,8 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
         cutouts,
     };
     cutouts::check_all(&r.cutouts, |name| r.face(name))?;
+    let outer = [round(r.inner_length + 2.0 * r.wall), round(r.inner_width + 2.0 * r.wall)];
+    cutouts::check_ribs(&r.cutouts, outer, &[], |name| r.face(name), |_| Rib::on_wall(r.wall, r.wall))?;
     Ok(r)
 }
 
@@ -188,6 +190,9 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     let shell = Shell { origin_x, outer: [ol, ow], wall: r.wall };
     for c in &r.cutouts {
         out.extend(cutouts::wall_steps(0, c, &r.face(&c.face), &shell));
+    }
+    for c in r.cutouts.iter().filter(|c| c.has_rib()) {
+        out.extend(Rib::on_wall(r.wall, r.wall).steps(0, c, &r.face(&c.face), &shell));
     }
 
     out

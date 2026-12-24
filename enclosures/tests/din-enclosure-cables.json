@@ -1,0 +1,15 @@
+{
+  "entry": "din-enclosure",
+  "params": {
+    "vents": false,
+    "cutout_1": "cable-10",
+    "cutout_2": "gland-m16",
+    "cutout_2_face": "front",
+    "cutout_2_up": -1.5
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}
