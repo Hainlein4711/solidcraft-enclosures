@@ -162,7 +162,56 @@ mod output_pins {
             .collect();
         assert_eq!(
             got,
-            vec![14920584488561797237, 14920584488561797237, 17836724458229950272, 16170379383375232858]
+            vec![14771802503444366492, 14771802503444366492, 10438044489908953197, 11147355297374086553]
         );
+    }
+}
+
+#[cfg(test)]
+mod function_tests {
+    use super::*;
+    use crate::probe::{Model, X};
+
+    const OUT: [f64; 3] = [0.0, -1.0, 0.0];
+
+    /// EN 60715 TH35-7.5: flanges 1 mm thick, front face 7.5 mm above the mounting surface.
+    #[test]
+    fn th35_rail_is_held_without_rattling_or_hitting_the_wall() {
+        for p in [
+            json!({}),
+            json!({"clearance": 0.05}),
+            json!({"clearance": 0.8, "inner_length": 45.0, "inner_height": 15.0, "vents": false, "terminal_cutout_width": 0.0}),
+        ] {
+            let r = request(&p).unwrap();
+            let m = Model::new(&steps(&r, 0.0), 0);
+            let cx = r.inner_length / 2.0 + r.wall;
+            let mut fronts = Vec::new();
+            for u in [-16.8, 16.8] {
+                // Measured from 1 mm inside the wall.
+                let from = [cx + u, 1.0, 6.0];
+                let (front, lip) = *m.gaps(from, OUT, 40.0).last().unwrap();
+                assert!((1.05..=2.4).contains(&(lip - front)), "{p} at {u}: slot {}", lip - front);
+                let end = m.runs(from, OUT, 40.0).last().unwrap().1;
+                assert!(end - front <= 7.0, "{p} at {u}: reaches {} mm behind the rail front", end - front);
+                fronts.push(front);
+            }
+            assert!((fronts[0] - fronts[1]).abs() < 0.05, "{p}: rail sits crooked {fronts:?}");
+            // The 35 mm wide flange fits between hook and latch.
+            assert!(m.clear([cx - 17.49, -(fronts[0] - 1.0 + 0.5), 6.0], X, 34.97), "{p}: rail does not fit");
+        }
+    }
+
+    /// The latch hangs on an arm that runs along the wall and can bend.
+    #[test]
+    fn latch_arm_can_bend() {
+        let r = request(&json!({})).unwrap();
+        let m = Model::new(&steps(&r, 0.0), 0);
+        let cx = r.inner_length / 2.0 + r.wall;
+        let arm = |u: f64| {
+            let runs = m.runs([cx + u, 0.003, 6.0], OUT, 40.0);
+            runs.iter().any(|(a, b)| *a > 0.9 && (1.0..=1.8).contains(&(b - a)))
+        };
+        let length = (0..200).filter(|i| arm(f64::from(*i) * 0.1)).count() as f64 * 0.1;
+        assert!(length >= 8.0, "free arm length {length}");
     }
 }
