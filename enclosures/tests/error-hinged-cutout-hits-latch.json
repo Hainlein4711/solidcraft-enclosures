@@ -1,0 +1,11 @@
+{
+  "entry": "hinged-box",
+  "params": {
+    "cutout_1": "button-16",
+    "cutout_1_face": "left"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "latch"
+  }
+}

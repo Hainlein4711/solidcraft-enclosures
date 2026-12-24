@@ -1,9 +1,13 @@
 use serde_json::{Value, json};
 
-use crate::common::{PlanError, Step, boolean, box_step, din_clip_steps, field, number, round};
+use crate::common::{
+    PlanError, Step, boolean, box_step, din_clip_span, din_clip_steps, field, number, round,
+};
+use crate::cutouts::{self, Cutout, EDGE, Face, Rect, Shell, Turned};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
+const LID_RIM: f64 = 3.0;
 
 pub const BASE: &str = "DIN enclosure base";
 pub const LID: &str = "DIN enclosure lid";
@@ -17,6 +21,78 @@ pub struct Request {
     pub clearance: f64,
     pub terminal_cutout_width: f64,
     pub vents: bool,
+    pub cutouts: Vec<Cutout>,
+}
+
+impl Request {
+    /// The terminal cutout in the +Y wall as (x, z) corner and size.
+    fn terminal_cutout(&self) -> Option<([f64; 2], [f64; 2])> {
+        if self.terminal_cutout_width < 6.0 {
+            return None;
+        }
+        let ol = round(self.inner_length + 2.0 * self.wall);
+        let height = round((self.inner_height - 6.0).max(6.0));
+        Some((
+            [(ol - self.terminal_cutout_width) / 2.0, round(self.wall + 4.0)],
+            [self.terminal_cutout_width, height],
+        ))
+    }
+
+    /// The ventilation slots in both end walls as (y, z) corner and size.
+    fn vent_slots(&self, preview: bool) -> Vec<([f64; 2], [f64; 2])> {
+        if !self.vents || self.inner_height < 16.0 {
+            return Vec::new();
+        }
+        let ow = round(self.inner_width + 2.0 * self.wall);
+        let slots = if preview { 2_usize } else { 4_usize };
+        let slot_w = 2.8;
+        let pitch = 8.0;
+        let span = (slots - 1) as f64 * pitch + slot_w;
+        let sy0 = (ow - span) / 2.0;
+        (0..slots)
+            .map(|i| {
+                let at = [round(sy0 + i as f64 * pitch), round(self.wall + 4.0)];
+                (at, [slot_w, round(self.inner_height - 9.0)])
+            })
+            .collect()
+    }
+
+    /// Where a cutout may go on a face, in box coordinates (the box's -X/-Y/bottom corner is 0).
+    fn face(&self, name: &str) -> Face {
+        let ol = round(self.inner_length + 2.0 * self.wall);
+        let ow = round(self.inner_width + 2.0 * self.wall);
+        let rim = self.wall + self.inner_height;
+        // Walls: from above the floor to below the lid's rim.
+        let z = [self.wall + EDGE, rim - LID_RIM - EDGE];
+        let mid_z = self.wall + self.inner_height / 2.0;
+        let wall = |length: f64, obstacles: Vec<(Rect, &'static str)>| Face {
+            center: [length / 2.0, mid_z],
+            area: Rect { min: [self.wall + EDGE, z[0]], max: [length - self.wall - EDGE, z[1]] },
+            obstacles,
+        };
+        match name {
+            // Inside the lid's rim, where a part finds room.
+            "lid" => {
+                let side = self.wall + self.clearance + 1.8_f64.min(self.wall) + EDGE;
+                Face {
+                    center: [ol / 2.0, ow / 2.0],
+                    area: Rect { min: [side, side], max: [ol - side, ow - side] },
+                    obstacles: Vec::new(),
+                }
+            }
+            "front" | "back" => wall(ow, cutouts::slot_obstacles(&self.vent_slots(false))),
+            // The rail runs over the full height between the clip's hooks.
+            "left" => {
+                let half = din_clip_span(self.clearance) / 2.0;
+                let rail = Rect { min: [ol / 2.0 - half, 0.0], max: [ol / 2.0 + half, rim] };
+                wall(ol, vec![(rail, "DIN rail")])
+            }
+            _ => {
+                let opening = self.terminal_cutout().map(|(at, size)| (Rect::at(at, size), "terminal cutout"));
+                wall(ol, opening.into_iter().collect())
+            }
+        }
+    }
 }
 
 pub fn request(params: &Value) -> Result<Request, PlanError> {
@@ -35,7 +111,9 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
         return Err(field("terminal_cutout_width", "must fit within inner length"));
     }
 
-    Ok(Request {
+    let cutouts = cutouts::request(params, &cutouts::FACES)?;
+
+    let r = Request {
         inner_length,
         inner_width,
         inner_height,
@@ -43,7 +121,10 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
         clearance,
         terminal_cutout_width,
         vents,
-    })
+        cutouts,
+    };
+    cutouts::check_all(&r.cutouts, |name| r.face(name))?;
+    Ok(r)
 }
 
 #[cfg(test)]
@@ -74,29 +155,20 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     out.extend(din_clip_steps(0, cx, r.clearance, 18.0_f64.min(bh)));
 
     // Optional terminal cutout on +Y wall
-    if r.terminal_cutout_width >= 6.0 {
-        let tx = round(origin_x + (ol - r.terminal_cutout_width) / 2.0);
+    if let Some(([tx, tz], [tw, th])) = r.terminal_cutout() {
         out.push(box_step(
             0,
             false,
             None,
-            [tx, round(ow - r.wall - OVERRUN), round(r.wall + 4.0)],
-            [r.terminal_cutout_width, r.wall + 2.0 * OVERRUN, round((r.inner_height - 6.0).max(6.0))],
+            [round(origin_x + tx), round(ow - r.wall - OVERRUN), tz],
+            [tw, r.wall + 2.0 * OVERRUN, th],
             Some("cut"),
         ));
     }
 
     // Optional vents on X walls
-    if r.vents && r.inner_height >= 16.0 {
-        let slots = if preview { 2_usize } else { 4_usize };
-        let slot_w = 2.8;
-        let pitch = 8.0;
-        let span = (slots - 1) as f64 * pitch + slot_w;
-        let sy0 = (ow - span) / 2.0;
-        for i in 0..slots {
-            let sy = round(sy0 + i as f64 * pitch);
-            out.push(box_step(0, false, None, [round(origin_x - OVERRUN), sy, round(r.wall + 4.0)], [ol + 2.0 * OVERRUN, slot_w, round(r.inner_height - 9.0)], Some("cut")));
-        }
+    for ([sy, sz], [sw, sh]) in r.vent_slots(preview) {
+        out.push(box_step(0, false, None, [round(origin_x - OVERRUN), sy, sz], [ol + 2.0 * OVERRUN, sw, sh], Some("cut")));
     }
 
     // Lid laid flat beside base
@@ -107,28 +179,42 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     let rim_t = 1.8_f64.min(r.wall);
     let rim_x = round(lx0 + r.wall + r.clearance);
     let rim_y = round(r.wall + r.clearance);
-    out.push(box_step(1, false, None, [rim_x, rim_y, r.wall], [rim_l, rim_w, 3.0], Some("join")));
+    out.push(box_step(1, false, None, [rim_x, rim_y, r.wall], [rim_l, rim_w, LID_RIM], Some("join")));
     out.push(box_step(
         1,
         false,
         None,
         [round(rim_x + rim_t), round(rim_y + rim_t), r.wall],
-        [round(rim_l - 2.0 * rim_t), round(rim_w - 2.0 * rim_t), round(3.0 + OVERRUN)],
+        [round(rim_l - 2.0 * rim_t), round(rim_w - 2.0 * rim_t), round(LID_RIM + OVERRUN)],
         Some("cut"),
     ));
+
+    // Cutouts, last so that nothing fills them again
+    let shell = Shell { origin_x, outer: [ol, ow], wall: r.wall };
+    let lid_shell = Shell { origin_x: lx0, ..shell };
+    for c in &r.cutouts {
+        let face = r.face(&c.face);
+        out.extend(if c.face == "lid" {
+            cutouts::lid_steps(1, c, &face, &lid_shell, r.wall, Turned::AboutX)
+        } else {
+            cutouts::wall_steps(0, c, &face, &shell)
+        });
+    }
 
     out
 }
 
-pub fn reply(_r: &Request, base: &str, lid: &str) -> Value {
-    json!({
+pub fn reply(r: &Request, base: &str, lid: &str) -> Value {
+    let mut v = json!({
         "base": base,
         "lid": lid,
         "rail_standard": "EN 60715 TH35 (35 mm)",
         "notes": [
             "DIN-rail clip is integrated along Z = 0 on the back wall; print flat without supports.",
         ],
-    })
+    });
+    cutouts::add_to_reply(&mut v, &r.cutouts, |name| r.face(name));
+    v
 }
 
 #[cfg(test)]
@@ -213,5 +299,73 @@ mod function_tests {
         };
         let length = (0..200).filter(|i| arm(f64::from(*i) * 0.1)).count() as f64 * 0.1;
         assert!(length >= 8.0, "free arm length {length}");
+    }
+}
+
+#[cfg(test)]
+mod cutout_tests {
+    use super::*;
+    use crate::probe::{Model, X, Y, Z};
+
+    fn field_of(params: Value) -> &'static str {
+        match request(&params) {
+            Err(PlanError::Field { field, .. }) => field,
+            Ok(_) => "accepted",
+        }
+    }
+
+    /// Whether the middle of each face lets a straight line through, in the order asked for.
+    fn open(params: Value, faces: &[&str]) -> Vec<bool> {
+        let r = request(&params).unwrap();
+        let s = steps(&r, 0.0);
+        let (base, lid) = (Model::new(&s, 0), Model::new(&s, 1));
+        let (ol, ow) = (r.inner_length + 2.0 * r.wall, r.inner_width + 2.0 * r.wall);
+        let z = r.wall + r.inner_height / 2.0;
+        let deep = r.wall + 0.5;
+        faces
+            .iter()
+            .map(|f| match *f {
+                "front" => base.clear([-0.2, ow / 2.0, z], X, deep),
+                "back" => base.clear([ol - r.wall - 0.2, ow / 2.0, z], X, deep),
+                "left" => base.clear([ol / 2.0, -0.2, z], Y, deep),
+                "right" => base.clear([ol / 2.0, ow - r.wall - 0.2, z], Y, deep),
+                _ => lid.clear([ol + LID_GAP + ol / 2.0, ow / 2.0, -0.2], Z, deep),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_cutout_opens_its_own_face_only() {
+        let all = ["front", "back", "right", "lid"];
+        for face in all {
+            let p = json!({"vents": false, "terminal_cutout_width": 0.0, "cutout_1": "button-16", "cutout_1_face": face});
+            assert_eq!(open(p, &all), all.map(|f| f == face), "{face}");
+        }
+    }
+
+    #[test]
+    fn cutouts_that_hit_something_are_field_errors() {
+        assert_eq!(field_of(json!({"cutout_1": "usb-c"})), "cutout_1", "ventilation slots");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "vents": false})), "accepted");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_face": "right"})), "cutout_1", "terminals");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_face": "right", "cutout_1_across": 24.0})), "accepted");
+        // The rail covers the middle of the -Y wall over its full height; a long box has room beside it.
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_face": "left"})), "cutout_1");
+        assert_eq!(field_of(json!({"cutout_1": "usb-c", "cutout_1_face": "left", "cutout_1_across": 40.0, "inner_length": 120.0})), "accepted");
+    }
+
+    #[test]
+    fn hostile_params_never_panic() {
+        for v in [json!(null), json!(1e308), json!(-1e308), json!("lid"), json!([1]), json!(150.0), json!(true)] {
+            for key in ["cutout_1", "cutout_1_face", "cutout_1_across", "cutout_1_up", "cutout_1_width", "cutout_1_height", "inner_height", "wall"] {
+                for face in cutouts::FACES {
+                    let mut p = json!({"cutout_1": "custom-rect", "cutout_1_face": face});
+                    p[key] = v.clone();
+                    if let Ok(r) = request(&p) {
+                        assert!(!steps(&r, 0.0).is_empty());
+                    }
+                }
+            }
+        }
     }
 }

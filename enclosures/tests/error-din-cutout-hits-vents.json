@@ -1,0 +1,10 @@
+{
+  "entry": "din-enclosure",
+  "params": {
+    "cutout_1": "usb-c"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "ventilation slots"
+  }
+}

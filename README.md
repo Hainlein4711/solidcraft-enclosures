@@ -2,7 +2,7 @@
 
 ![Enclosures overview](images/workshop-card.png)
 
-Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, ready-made cutouts, a gasket groove, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures.
+Parametric 3D-printable electronics enclosures for [SolidCraft](https://solidcraft.io/): two-piece screw-mount boxes with optional Raspberry Pi / Arduino standoffs, mounting ears, ventilation slots, a gasket groove, exchangeable end panels and a DIN-rail clip, sliding-lid boxes, hinged cases, screwless snap-fit boxes, and 35 mm TH35 DIN-rail enclosures. Every box takes up to three ready-made cutouts for connectors, switches, buttons and displays.
 
 **Requires SolidCraft 0.68.0 or newer.** If the install fails, update SolidCraft first.
 
@@ -54,7 +54,17 @@ All lengths in mm. Cutouts and the gasket groove are new in 0.4.0. All options a
 
 ### Cutouts
 
+All five boxes take cutouts; `split-box` since 0.4.0, the others since 0.5.0. The parameters are the same everywhere.
+
 Pick the part, then the face. The cutout sits in the middle of the face; `cutout_1_across` and `cutout_1_up` move it (along +Y / +Z on the end walls, +X / +Z on the side walls, +X / +Y on the lid). With exchangeable end panels, a cutout on that end goes into the panel. A cutout that would hit a screw boss, the lid rim, vents, the cable hole, the DIN rail or another cutout is refused with a message that names the obstacle.
+
+| Box | Faces | What can be in the way |
+|---|---|---|
+| `split-box` | all | Screw bosses or lugs, vents, cable hole, DIN rail. |
+| `snap-box` | all | The two snap tabs in the middle of the side walls, vents on both ends. |
+| `sliding-lid-box` | not the lid: it slides over the front wall, which a part under it would hit | Vents on both side walls. |
+| `hinged-box` | not the right side (+Y): the hinge covers it | The latch in the middle of the left side. |
+| `din-enclosure` | all | Vents on both ends (on by default), the terminal cutout in the right side, the rail in the middle of the left side. |
 
 | Cutout | Opening | Notes |
 |---|---|---|

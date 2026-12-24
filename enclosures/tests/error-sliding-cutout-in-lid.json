@@ -1,0 +1,10 @@
+{
+  "entry": "sliding-lid-box",
+  "params": {
+    "cutout_1": "usb-c",
+    "cutout_1_face": "lid"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

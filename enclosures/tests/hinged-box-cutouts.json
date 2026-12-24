@@ -1,0 +1,17 @@
+{
+  "entry": "hinged-box",
+  "params": {
+    "cutout_1": "usb-c",
+    "cutout_2": "toggle-6",
+    "cutout_2_face": "left",
+    "cutout_2_across": 25.0,
+    "cutout_3": "oled-1.3",
+    "cutout_3_face": "lid",
+    "cutout_3_across": 10.0
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

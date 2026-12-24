@@ -6,11 +6,14 @@
 
 use serde_json::{Value, json};
 
-use crate::common::{PlanError, choice, field, number, round};
+use crate::common::{PlanError, Step, box_step, choice, cylinder_axis_step, field, number, round};
 
 pub const SLOTS: usize = 3;
 /// Material that must stay between two openings, or between an opening and an obstacle.
 const MIN_WEB: f64 = 1.0;
+/// Room between the usable area of a face and its walls, floor and lid rim.
+pub const EDGE: f64 = 1.0;
+const OVERRUN: f64 = 1.0;
 
 const KINDS: [&str; 15] = [
     "none",
@@ -29,7 +32,7 @@ const KINDS: [&str; 15] = [
     "custom-rect",
     "custom-round",
 ];
-const FACES: [&str; 5] = ["front", "back", "left", "right", "lid"];
+pub const FACES: [&str; 5] = ["front", "back", "left", "right", "lid"];
 
 struct Keys {
     kind: &'static str,
@@ -118,6 +121,10 @@ impl Rect {
         }
     }
 
+    pub fn at(min: [f64; 2], size: [f64; 2]) -> Rect {
+        Rect { min, max: [min[0] + size[0], min[1] + size[1]] }
+    }
+
     fn holds(&self, other: &Rect) -> bool {
         (0..2).all(|i| {
             other.min[i] >= self.min[i] - 1e-6 && other.max[i] <= self.max[i] + 1e-6
@@ -137,6 +144,11 @@ pub struct Face {
     pub center: [f64; 2],
     pub area: Rect,
     pub obstacles: Vec<(Rect, &'static str)>,
+}
+
+/// Ventilation slots, given as corner and size, as obstacles.
+pub fn slot_obstacles(slots: &[([f64; 2], [f64; 2])]) -> Vec<(Rect, &'static str)> {
+    slots.iter().map(|(at, size)| (Rect::at(*at, *size), "ventilation slots")).collect()
 }
 
 /// The openings of a preset and the room its part takes. Openings include a printing allowance.
@@ -172,14 +184,15 @@ fn preset(kind: &str) -> Option<(Vec<Opening>, [f64; 2])> {
     })
 }
 
-pub fn request(params: &Value) -> Result<Vec<Cutout>, PlanError> {
+/// The cutouts asked for, on one of the `faces` the box offers.
+pub fn request(params: &Value, faces: &[&str]) -> Result<Vec<Cutout>, PlanError> {
     let mut out = Vec::new();
     for keys in &KEYS {
         let kind = choice(params, keys.kind, "none", &KINDS)?;
         if kind == "none" {
             continue;
         }
-        let face = choice(params, keys.face, "back", &FACES)?;
+        let face = choice(params, keys.face, "back", faces)?;
         let u = number(params, keys.u, 0.0, (-150.0, 150.0))?;
         let v = number(params, keys.v, 0.0, (-125.0, 125.0))?;
         let (openings, room) = match preset(&kind) {
@@ -244,6 +257,105 @@ impl Cutout {
             "opening_mm": size,
             "center_mm": self.center(face),
         })
+    }
+}
+
+/// Checks every cutout against its face and the cutouts before it.
+pub fn check_all(cutouts: &[Cutout], face: impl Fn(&str) -> Face) -> Result<(), PlanError> {
+    for (i, c) in cutouts.iter().enumerate() {
+        c.check(&face(&c.face), &cutouts[..i])?;
+    }
+    Ok(())
+}
+
+/// Adds the cutouts to a tool's reply, if there are any.
+pub fn add_to_reply(reply: &mut Value, cutouts: &[Cutout], face: impl Fn(&str) -> Face) {
+    if cutouts.is_empty() {
+        return;
+    }
+    reply["cutouts"] = cutouts.iter().map(|c| c.reply(&face(&c.face))).collect();
+    if let Some(notes) = reply["notes"].as_array_mut() {
+        notes.push(json!(REPLY_NOTE));
+    }
+}
+
+const REPLY_NOTE: &str = "Cutout centres are box coordinates (Y, Z on the end walls, X, Z on the side walls, X, Y on the lid) from the box's lower -X/-Y corner.";
+
+/// The box a cutout goes into: where it starts along X, its outer length and width, its wall.
+#[derive(Debug, Clone, Copy)]
+pub struct Shell {
+    pub origin_x: f64,
+    pub outer: [f64; 2],
+    pub wall: f64,
+}
+
+/// Cuts a cutout through its own wall of the box, which is `part`.
+pub fn wall_steps(part: usize, c: &Cutout, face: &Face, shell: &Shell) -> Vec<Step> {
+    let Shell { origin_x, outer: [ol, ow], wall } = *shell;
+    let [u, v] = c.center(face);
+    let depth = round(wall + 2.0 * OVERRUN);
+    c.openings
+        .iter()
+        .map(|o| {
+            let (u, v) = (u + o.at[0], v + o.at[1]);
+            let (along, base) = match c.face.as_str() {
+                "front" => ([1.0, 0.0, 0.0], [origin_x - OVERRUN, u, v]),
+                "back" => ([1.0, 0.0, 0.0], [origin_x + ol - wall - OVERRUN, u, v]),
+                "left" => ([0.0, 1.0, 0.0], [origin_x + u, -OVERRUN, v]),
+                _ => ([0.0, 1.0, 0.0], [origin_x + u, ow - wall - OVERRUN, v]),
+            };
+            opening_step(part, o.shape, base, along, depth)
+        })
+        .collect()
+}
+
+/// How a lid printed on its outer face was turned over from its place on the box. The openings
+/// are mirrored across that axis.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Turned {
+    AboutX,
+    AboutY,
+}
+
+/// Cuts a cutout through a lid plate that lies beside the box at `shell.origin_x`.
+pub fn lid_steps(part: usize, c: &Cutout, face: &Face, shell: &Shell, thickness: f64, turned: Turned) -> Vec<Step> {
+    let [ol, ow] = shell.outer;
+    let [u, v] = c.center(face);
+    c.openings
+        .iter()
+        .map(|o| {
+            let (u, v) = (u + o.at[0], v + o.at[1]);
+            let (x, y) = match turned {
+                Turned::AboutX => (u, ow - v),
+                Turned::AboutY => (ol - u, v),
+            };
+            let base = [shell.origin_x + x, y, -OVERRUN];
+            opening_step(part, o.shape, base, [0.0, 0.0, 1.0], round(thickness + 2.0 * OVERRUN))
+        })
+        .collect()
+}
+
+/// Cuts one opening through a plate. `base` is the opening's centre where the cut starts and
+/// `along` the direction it runs. A rectangle's width lies along Y for X cuts, else along X.
+pub fn opening_step(part: usize, shape: Shape, base: [f64; 3], along: [f64; 3], depth: f64) -> Step {
+    match shape {
+        Shape::Round(d) => cylinder_axis_step(part, base, d, depth, Some(along), "cut"),
+        Shape::Rect(w, h) => {
+            let size = if along[0] > 0.0 {
+                [depth, w, h]
+            } else if along[1] > 0.0 {
+                [w, depth, h]
+            } else {
+                [w, h, depth]
+            };
+            let mut corner = base;
+            for i in 0..3 {
+                if along[i] == 0.0 {
+                    corner[i] -= size[i] / 2.0;
+                }
+            }
+            box_step(part, false, None, corner, size, Some("cut"))
+        }
     }
 }
 
