@@ -1,0 +1,15 @@
+{
+  "entry": "snap-box",
+  "params": {
+    "cutout_1": "cable-7",
+    "cutout_2": "cable-5",
+    "cutout_2_face": "front",
+    "cutout_3": "gland-m12",
+    "cutout_3_face": "lid"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "min_host_version": "0.68.0",
   "description": "Parametric electronics enclosures: screw boxes with PCB standoffs, cutouts for USB-C, switches and displays, end panels, gasket groove and DIN-rail clip; sliding-lid, hinged, snap-fit and DIN-rail boxes.",
   "capabilities": [
@@ -1495,6 +1495,30 @@
         {
           "const": "lcd-1602",
           "title": "LCD 1602 with screw holes (72.6 × 25.4 mm)"
+        },
+        {
+          "const": "gland-m12",
+          "title": "Cable gland M12 (Ø 12.7 mm)"
+        },
+        {
+          "const": "gland-m16",
+          "title": "Cable gland M16 (Ø 16.4 mm)"
+        },
+        {
+          "const": "gland-m20",
+          "title": "Cable gland M20 (Ø 20.6 mm)"
+        },
+        {
+          "const": "cable-5",
+          "title": "Cable up to 5 mm with strain relief"
+        },
+        {
+          "const": "cable-7",
+          "title": "Cable up to 7 mm with strain relief"
+        },
+        {
+          "const": "cable-10",
+          "title": "Cable up to 10 mm with strain relief"
         },
         {
           "const": "custom-rect",

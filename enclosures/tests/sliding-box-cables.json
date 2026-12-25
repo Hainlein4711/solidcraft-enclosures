@@ -1,0 +1,16 @@
+{
+  "entry": "sliding-lid-box",
+  "params": {
+    "wall": 5.0,
+    "cutout_1": "cable-7",
+    "cutout_2": "gland-m16",
+    "cutout_2_face": "front",
+    "cutout_3": "cable-10",
+    "cutout_3_face": "left"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "entry": "hinged-box",
+  "params": {
+    "wall": 4.0,
+    "cutout_1": "cable-5",
+    "cutout_2": "gland-m12",
+    "cutout_2_face": "front",
+    "cutout_3": "gland-m16",
+    "cutout_3_face": "lid"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

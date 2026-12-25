@@ -75,9 +75,20 @@ Pick the part, then the face. The cutout sits in the middle of the face; `cutout
 | `button-12`, `button-16`, `button-19`, `button-22` | Ø 12.2, 16.2, 19.2, 22.3 mm | Panel push buttons. |
 | `oled-0.96`, `oled-1.3` | 24 × 13, 31.5 × 17 mm | Window over the lit area. Modules differ in their screw holes, so none are cut. |
 | `lcd-1602` | 72.6 × 25.4 mm | The metal bezel comes through; four Ø 3.2 mm holes at 75 × 31 mm. |
+| `gland-m12`, `gland-m16`, `gland-m20` | Ø 12.7, 16.4, 20.6 mm | Hole for a plastic cable gland with metric thread and room for its nut (19, 24, 28 mm across). See [Cable glands](#cable-glands-and-strain-relief). |
+| `cable-5`, `cable-7`, `cable-10` | Ø 5.4, 7.4, 10.4 mm | Cable up to 5, 7 or 10 mm, with a rib for a cable tie behind the hole. |
 | `custom-rect`, `custom-round` | 2–200 mm | Your own size: `cutout_1_width`, `cutout_1_height`. |
 
 Parts from different makers vary by a few tenths. Check yours against the opening before a long print.
+
+### Cable glands and strain relief
+
+New in 0.6.0, in all five boxes, as further kinds of cutout.
+
+- **Glands** need a wall of at most 3 mm between head and nut. In thicker walls, lids and end panels the nut gets a round pocket on the inside that leaves 3 mm. The nut needs room: an inner height of about 26 mm for M12, 31 mm for M16 and 35 mm for M20 where the lid has a rim, so flat boxes refuse them. If a gland just misses the lid rim, the message names the `cutout_1_up` that fits.
+- **Strain relief:** a rib grows out of the wall and the floor and ends just below the hole. Lay the cable on it, push a cable tie (up to 4.8 mm wide) sideways through the tunnel in the rib and pull it tight around cable and rib. The rib reaches 11.7 mm into the box and prints without supports. It needs a wall, not the lid. PCB standoffs, screw bosses and other ribs in its way are reported; the outline of your board is not known to the plugin, so check that yourself.
+
+Do not rely on a printed rib alone for mains cables.
 
 ### Gasket groove
 
