@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 
+use crate::battery::{self, Battery};
 use crate::common::{
     PlanError, Step, boolean, box_step, choice, cylinder_axis_step, cylinder_step, din_clip_span,
     din_clip_steps, field, number, round,
@@ -64,6 +65,8 @@ pub struct Request {
     /// A cord groove in the base rim, with the lid screws in lugs outside it.
     pub gasket_groove: bool,
     pub gasket_cord: f64,
+    /// A compartment for battery cells along the -Y wall.
+    pub battery: Option<Battery>,
 }
 
 impl Request {
@@ -184,6 +187,9 @@ impl Request {
                     obstacles.push((column(ol - back_off), "screw boss"));
                 }
                 obstacles.extend(cutouts::slot_obstacles(&self.vent_slots(false)));
+                if let Some(b) = self.battery.as_ref().filter(|_| name == "left") {
+                    obstacles.push((b.wall_area(ol, self.base_thickness), "battery compartment"));
+                }
                 if name == "left" && self.din_clip {
                     // The rail runs over the full height between the clip's hooks.
                     let half = din_clip_span(self.clearance) / 2.0;
@@ -241,10 +247,19 @@ impl Request {
         }
     }
 
+    /// Middle of the PCB standoffs along Y: that of the room the battery compartment leaves.
+    fn pcb_center_y(&self) -> f64 {
+        let taken = self.battery.as_ref().map_or(0.0, Battery::width);
+        round((self.outer()[1] + taken) / 2.0)
+    }
+
     /// What already stands on the floor, in box coordinates.
     fn floor_blocks(&self) -> Vec<(Rect, &'static str)> {
         let [ol, ow] = self.outer();
         let mut out = Vec::new();
+        if let Some(b) = &self.battery {
+            out.push((b.area(ol, self.wall), "the battery compartment"));
+        }
         if self.has_inner_bosses() {
             let (front, back, side) = self.boss_offsets();
             for x in [front, ol - back] {
@@ -256,7 +271,7 @@ impl Request {
         if self.pcb_preset != "none" {
             for sx in [-0.5, 0.5] {
                 for sy in [-0.5, 0.5] {
-                    let at = [ol / 2.0 + sx * self.pcb_x_pitch, ow / 2.0 + sy * self.pcb_y_pitch];
+                    let at = [ol / 2.0 + sx * self.pcb_x_pitch, self.pcb_center_y() + sy * self.pcb_y_pitch];
                     out.push((Rect::around(at, [STANDOFF_D, STANDOFF_D]), "a PCB standoff"));
                 }
             }
@@ -324,6 +339,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     let cutouts = cutouts::request(params, &cutouts::FACES)?;
     let gasket_groove = boolean(params, "gasket_groove", false)?;
     let gasket_cord = number(params, "gasket_cord", 2.0, (1.5, 4.0))?;
+    let battery = battery::request(params)?;
 
     let (pcb_x_pitch, pcb_y_pitch) = match pcb_preset.as_str() {
         "rpi" => (58.0, 49.0),
@@ -373,6 +389,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
         cutouts,
         gasket_groove,
         gasket_cord,
+        battery,
     };
     check_end_panels(&r)?;
     check_gasket(&r)?;
@@ -385,9 +402,43 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
             ));
         }
     }
+    check_battery(&r)?;
     cutouts::check_all(&r.cutouts, |name| r.face(name))?;
     cutouts::check_ribs(&r.cutouts, r.outer(), &r.floor_blocks(), |name| r.face(name), |name| r.rib(name))?;
     Ok(r)
+}
+
+fn check_battery(r: &Request) -> Result<(), PlanError> {
+    let Some(b) = &r.battery else {
+        return Ok(());
+    };
+    // Both ends stay clear of the screw bosses or the end walls, with room for the wires.
+    let (front_off, back_off, _) = r.boss_offsets();
+    let end = if r.has_inner_bosses() {
+        front_off.max(back_off) + BOSS_D / 2.0
+    } else {
+        r.wall + if r.front_panel() { r.slot_width() } else { 0.0 }
+    };
+    let need = up(b.length() + 2.0 * (end + battery::WIRE_ROOM - r.wall));
+    if r.inner_length < need - 1e-6 {
+        return Err(field("inner_length", format!("must be at least {need} mm for the battery compartment")));
+    }
+    let pcb = if r.pcb_preset == "none" { 0.0 } else { r.pcb_y_pitch + 10.0 };
+    let need = up(b.width() + pcb);
+    if r.inner_width < need - 1e-6 {
+        let what = if pcb > 0.0 { "the battery compartment beside the PCB standoffs" } else { "the battery compartment" };
+        return Err(field("inner_width", format!("must be at least {need} mm for {what}")));
+    }
+    let need = up(b.head() + r.lip_height + r.clearance);
+    if r.inner_height < need - 1e-6 {
+        return Err(field("inner_height", format!("must be at least {need} mm, so that the cells fit under the lid's rim")));
+    }
+    Ok(())
+}
+
+/// One decimal, rounded up: a size asked for must be enough.
+fn up(v: f64) -> f64 {
+    ((v - 1e-6) * 10.0).ceil() / 10.0
 }
 
 fn check_gasket(r: &Request) -> Result<(), PlanError> {
@@ -548,7 +599,7 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     // Optional PCB standoffs
     if r.pcb_preset != "none" {
         let cx = round(origin_x + ol / 2.0);
-        let cy = round(ow / 2.0);
+        let cy = r.pcb_center_y();
         let dx = round(r.pcb_x_pitch / 2.0);
         let dy = round(r.pcb_y_pitch / 2.0);
         for [sx, sy] in [
@@ -573,14 +624,15 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
         }
     }
 
-    // Optional ventilation slots on long walls
+    // Optional ventilation slots on long walls; only in the +Y wall when cells lie along the other
+    let vents_from = if r.battery.is_some() { round(ow - r.wall - OVERRUN) } else { -OVERRUN };
     for ([vx, vz], [vw, vh]) in r.vent_slots(preview) {
         out.push(box_step(
             0,
             false,
             None,
-            [round(origin_x + vx), -OVERRUN, vz],
-            [vw, ow + 2.0 * OVERRUN, vh],
+            [round(origin_x + vx), vents_from, vz],
+            [vw, round(ow + OVERRUN - vents_from), vh],
             Some("cut"),
         ));
     }
@@ -629,6 +681,10 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
                 Some("cut"),
             ));
         }
+    }
+
+    if let Some(b) = &r.battery {
+        out.extend(b.steps(0, origin_x, ol, r.wall, r.base_thickness));
     }
 
     // Cutouts in the solid walls; those for an end panel or the lid follow with that part
@@ -769,6 +825,13 @@ pub fn reply(r: &Request, base: &str, lid: &str, panels: &[String]) -> Value {
             "cord_length_mm": r.gasket_length(),
         });
         notes.push("Lay soft round cord into the groove, ends butted along a straight side. Splash protection only: the box has no tested IP rating, and every cutout or cable hole needs a sealed part of its own.");
+    }
+    if let Some(b) = &r.battery {
+        v["battery"] = b.reply();
+        notes.extend(b.notes());
+        if r.vents {
+            notes.push("The ventilation slots are in the +Y side wall only; the cells lie along the other.");
+        }
     }
     if let Some(list) = v["notes"].as_array_mut() {
         list.extend(notes.into_iter().map(Value::from));
@@ -1175,5 +1238,153 @@ mod cutout_and_gasket_tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod battery_tests {
+    use super::*;
+    use crate::probe::{Model, X, Y, Z};
+
+    const KINDS: [(&str, f64, f64, f64); 4] = [
+        ("aa", 14.5, 50.5, 12.0),
+        ("aaa", 10.5, 44.5, 10.0),
+        ("18650", 18.6, 65.5, 12.0),
+        ("18650-protected", 19.0, 70.5, 12.0),
+    ];
+
+    fn field_of(params: Value) -> &'static str {
+        match request(&params) {
+            Err(PlanError::Field { field, .. }) => field,
+            Ok(_) => "accepted",
+        }
+    }
+
+    fn big(kind: &str, count: usize) -> Value {
+        json!({"battery": kind, "battery_count": count, "inner_length": 110.0, "inner_width": 110.0})
+    }
+
+    /// Outer length, and the axis of cell `i` as (y, z).
+    fn axis(r: &Request, i: usize, d: f64) -> (f64, [f64; 2]) {
+        (r.outer()[0], [r.wall + (d + 0.6) / 2.0 + i as f64 * (d + 0.6 + 1.2), r.base_thickness + d / 2.0])
+    }
+
+    #[test]
+    fn every_cell_can_be_put_in_from_above() {
+        for (kind, d, length, _) in KINDS {
+            for count in 1..=4 {
+                let r = request(&big(kind, count)).unwrap();
+                let m = Model::new(&steps(&r, 0.0), 0);
+                for i in 0..count {
+                    let (ol, [y, z]) = axis(&r, i, d);
+                    let height = r.base_thickness + r.inner_height - z;
+                    // The cell with its spring, and the way up to the open top.
+                    let mid = [ol / 2.0, y, z + height / 2.0];
+                    assert!(m.clear_box(mid, [X, Y, Z], [length / 2.0 + 2.0 - 0.01, d / 2.0, height / 2.0]), "{kind} {i}/{count}");
+                    // It lies on the floor between walls and does not roll away.
+                    assert!(m.solid([ol / 2.0, y, r.base_thickness - 0.1]));
+                    let low = r.base_thickness + d * 0.4;
+                    for side in [-1.0, 1.0] {
+                        assert!(m.solid([ol / 2.0, y + side * (d / 2.0 + 0.5), low]), "{kind} {i}/{count} side {side}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn plates_go_in_from_above_and_the_lips_hold_them() {
+        for (kind, d, length, plate) in KINDS {
+            let r = request(&big(kind, 2)).unwrap();
+            let m = Model::new(&steps(&r, 0.0), 0);
+            for i in 0..2 {
+                let (ol, [y, z]) = axis(&r, i, d);
+                for side in [-1.0, 1.0] {
+                    // The plate stands 0.8 mm lip + half its 0.7 mm slot behind the cell's room.
+                    let x = ol / 2.0 + side * (length / 2.0 + 2.0 + 0.8 + 0.35);
+                    let top = r.base_thickness + r.inner_height;
+                    let bottom = z - plate / 2.0;
+                    assert!(m.clear_box([x, y, (top + bottom) / 2.0], [X, Y, Z], [0.2, plate / 2.0, (top - bottom) / 2.0 - 0.01]), "{kind} plate");
+                    let out = [side, 0.0, 0.0];
+                    // Its edges are held on both faces over the whole height.
+                    for edge in [-1.0, 1.0] {
+                        for up in [-0.45, 0.0, 0.45] {
+                            let at = [x, y + edge * (plate / 2.0 - 0.4), z + up * plate];
+                            assert!(!m.clear(at, out, 1.5), "{kind}: end wall");
+                            assert!(!m.clear(at, [-side, 0.0, 0.0], 1.0), "{kind}: lip");
+                        }
+                    }
+                    // Spring and terminal reach the cell; the solder tab gets out behind the plate.
+                    assert!(m.clear_box([x - side, y, z], [X, Y, Z], [0.9, 3.4, 3.4]), "{kind} spring");
+                    assert!(m.clear([x, y, z], out, 4.0), "{kind} tab");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_two_cell_compartment_fits_the_standard_box() {
+        assert_eq!(field_of(json!({"battery": "aa"})), "accepted");
+        assert_eq!(field_of(json!({"battery": "aaa", "battery_count": 4})), "accepted");
+        assert_eq!(field_of(json!({"battery": "18650"})), "inner_length");
+        assert_eq!(field_of(json!({"battery": "18650", "inner_length": 100.0})), "accepted");
+    }
+
+    /// The size an error asks for is accepted.
+    #[test]
+    fn the_size_asked_for_is_enough() {
+        for (kind, ..) in KINDS {
+            for extra in [json!({}), json!({"screw_style": "none"}), json!({"end_panels": "front-back"}), json!({"pcb_preset": "rpi-pico"}), json!({"gasket_groove": true, "wall": 5.0}), json!({"inner_height": 15.0})] {
+                let mut p = json!({"battery": kind, "battery_count": 4});
+                p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+                for _ in 0..4 {
+                    let Err(PlanError::Field { field, reason }) = request(&p) else { break };
+                    let size: f64 = reason.split("at least ").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
+                    p[field] = json!(size);
+                }
+                let r = request(&p).unwrap_or_else(|e| panic!("{p}: {e:?}"));
+                let own = r.battery.as_ref().unwrap().area(r.outer()[0], r.wall);
+                for (rect, what) in &r.floor_blocks()[1..] {
+                    assert!(!rect.closer_than(&own, 0.9), "{p}: {what}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn everything_else_keeps_out_of_the_compartment() {
+        let with = |extra: Value| {
+            let mut p = json!({"battery": "aa", "inner_width": 80.0});
+            p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            p
+        };
+        assert_eq!(field_of(with(json!({"cutout_1": "usb-c", "cutout_1_face": "left"}))), "cutout_1");
+        assert_eq!(field_of(with(json!({"cutout_1": "usb-c", "cutout_1_face": "right"}))), "accepted");
+        assert_eq!(field_of(with(json!({"cutout_1": "cable-7", "cutout_1_across": -22.0, "screw_style": "none", "inner_length": 75.0}))), "cutout_1", "rib");
+        assert_eq!(field_of(with(json!({"cutout_1": "cable-7", "cutout_1_across": 10.0}))), "accepted");
+        // Vents: open to the electronics, closed towards the cells.
+        let r = request(&with(json!({"vents": true}))).unwrap();
+        let m = Model::new(&steps(&r, 0.0), 0);
+        let ([vx, vz], [vw, vh]) = r.vent_slots(false)[2];
+        let (x, z) = (vx + vw / 2.0, vz + vh / 2.0);
+        assert!(m.clear([x, r.outer()[1] - r.wall - 0.5, z], Y, r.wall + 1.0));
+        assert!(!m.clear([x, -0.5, z], Y, r.wall + 1.0));
+    }
+
+    #[test]
+    fn hostile_params_never_panic() {
+        for v in [json!(null), json!(1e308), json!(-1), json!("aa"), json!([1]), json!(4), json!(2.5), json!(true)] {
+            for key in ["battery", "battery_count", "battery_contact_width", "battery_contact_thickness", "battery_spring_room", "inner_length", "wall"] {
+                let mut p = big("aa", 4);
+                p[key] = v.clone();
+                if let Ok(r) = request(&p) {
+                    assert!(!steps(&r, 0.0).is_empty());
+                }
+            }
+        }
+        assert_eq!(field_of(json!({"battery": "aaa", "battery_contact_width": 12.0})), "battery_contact_width");
+        assert_eq!(field_of(json!({"battery": "aa", "battery_count": 5})), "battery_count");
+        // Off, the other fields do not matter.
+        assert_eq!(field_of(json!({"battery_contact_width": 18.0})), "accepted");
     }
 }

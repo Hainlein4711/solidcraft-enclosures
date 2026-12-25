@@ -1,0 +1,15 @@
+{
+  "entry": "split-box",
+  "params": {
+    "battery": "18650-protected",
+    "battery_count": 1,
+    "inner_length": 110.0,
+    "wall": 4.2,
+    "gasket_groove": true
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

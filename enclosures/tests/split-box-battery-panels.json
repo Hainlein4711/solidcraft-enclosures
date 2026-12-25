@@ -1,0 +1,15 @@
+{
+  "entry": "split-box",
+  "params": {
+    "battery": "aa",
+    "battery_count": 3,
+    "inner_length": 110.0,
+    "inner_width": 80.0,
+    "end_panels": "front-back"
+  },
+  "expect": {
+    "model": {
+      "body_count": 4
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "entry": "split-box",
+  "params": {
+    "battery": "aaa",
+    "battery_contact_width": 12.0
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "for this cell"
+  }
+}
