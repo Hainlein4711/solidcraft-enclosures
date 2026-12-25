@@ -1,0 +1,15 @@
+{
+  "entry": "sliding-lid-box",
+  "params": {
+    "cutout_1": "usb-c",
+    "cutout_2": "rocker-kcd1",
+    "cutout_2_face": "front",
+    "cutout_3": "button-16",
+    "cutout_3_face": "right"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

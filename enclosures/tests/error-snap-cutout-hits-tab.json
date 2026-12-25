@@ -1,0 +1,11 @@
+{
+  "entry": "snap-box",
+  "params": {
+    "cutout_1": "button-12",
+    "cutout_1_face": "left"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "snap tab"
+  }
+}

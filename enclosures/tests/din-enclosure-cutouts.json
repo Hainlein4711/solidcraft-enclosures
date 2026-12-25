@@ -1,0 +1,16 @@
+{
+  "entry": "din-enclosure",
+  "params": {
+    "vents": false,
+    "cutout_1": "usb-c",
+    "cutout_2": "dc-jack-11",
+    "cutout_2_face": "front",
+    "cutout_3": "button-12",
+    "cutout_3_face": "lid"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

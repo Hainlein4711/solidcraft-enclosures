@@ -1,7 +1,7 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "min_host_version": "0.68.0",
   "description": "Parametric electronics enclosures: screw boxes with PCB standoffs, cutouts for USB-C, switches and displays, end panels, gasket groove and DIN-rail clip; sliding-lid, hinged, snap-fit and DIN-rail boxes.",
   "capabilities": [
@@ -551,6 +551,167 @@
               "type": "boolean",
               "title": "Side mounting flanges",
               "default": false
+            },
+            "cutout_1": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 1",
+              "x-solidcraft-section": "Cutouts",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#cutouts"
+            },
+            "cutout_1_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 1 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 1 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 1 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 1 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_1_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 1 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_2": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 2"
+            },
+            "cutout_2_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 2 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 2 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 2 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 2 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_2_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 2 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_3": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 3"
+            },
+            "cutout_3_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 3 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 3 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 3 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 3 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_3_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 3 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "eq": "custom-rect"
+              }
             }
           },
           "x-solidcraft-submit-label": "Create Snap Box",
@@ -621,6 +782,167 @@
               "type": "boolean",
               "title": "Side ventilation slots",
               "default": true
+            },
+            "cutout_1": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 1",
+              "x-solidcraft-section": "Cutouts",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#cutouts"
+            },
+            "cutout_1_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 1 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 1 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 1 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 1 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_1_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 1 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_2": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 2"
+            },
+            "cutout_2_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 2 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 2 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 2 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 2 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_2_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 2 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_3": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 3"
+            },
+            "cutout_3_face": {
+              "$ref": "#/$defs/cutout_face",
+              "title": "Cutout 3 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 3 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 3 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 3 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_3_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 3 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "eq": "custom-rect"
+              }
             }
           },
           "x-solidcraft-submit-label": "Create DIN Enclosure",
@@ -697,6 +1019,167 @@
               "type": "boolean",
               "title": "Thumb grip notch on lid",
               "default": true
+            },
+            "cutout_1": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 1",
+              "x-solidcraft-section": "Cutouts",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#cutouts"
+            },
+            "cutout_1_face": {
+              "$ref": "#/$defs/cutout_face_sliding",
+              "title": "Cutout 1 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 1 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 1 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 1 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_1_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 1 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_2": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 2"
+            },
+            "cutout_2_face": {
+              "$ref": "#/$defs/cutout_face_sliding",
+              "title": "Cutout 2 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 2 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 2 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 2 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_2_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 2 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_3": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 3"
+            },
+            "cutout_3_face": {
+              "$ref": "#/$defs/cutout_face_sliding",
+              "title": "Cutout 3 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 3 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 3 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 3 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_3_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 3 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "eq": "custom-rect"
+              }
             }
           },
           "x-solidcraft-submit-label": "Create Sliding-Lid Box",
@@ -782,6 +1265,167 @@
               "type": "boolean",
               "title": "Front snap latch",
               "default": true
+            },
+            "cutout_1": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 1",
+              "x-solidcraft-section": "Cutouts",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-enclosures#cutouts"
+            },
+            "cutout_1_face": {
+              "$ref": "#/$defs/cutout_face_hinged",
+              "title": "Cutout 1 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 1 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 1 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_1",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_1_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 1 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_1_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 1 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_1",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_2": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 2"
+            },
+            "cutout_2_face": {
+              "$ref": "#/$defs/cutout_face_hinged",
+              "title": "Cutout 2 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 2 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 2 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_2",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_2_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 2 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_2_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 2 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_2",
+                "eq": "custom-rect"
+              }
+            },
+            "cutout_3": {
+              "$ref": "#/$defs/cutout",
+              "title": "Cutout 3"
+            },
+            "cutout_3_face": {
+              "$ref": "#/$defs/cutout_face_hinged",
+              "title": "Cutout 3 face",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_across": {
+              "$ref": "#/$defs/cutout_across",
+              "title": "Cutout 3 offset across",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_up": {
+              "$ref": "#/$defs/cutout_up",
+              "title": "Cutout 3 offset up",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "cutout_3",
+                  "eq": "none"
+                }
+              }
+            },
+            "cutout_3_width": {
+              "$ref": "#/$defs/cutout_width",
+              "title": "Cutout 3 width or diameter",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "in": [
+                  "custom-rect",
+                  "custom-round"
+                ]
+              }
+            },
+            "cutout_3_height": {
+              "$ref": "#/$defs/cutout_height",
+              "title": "Cutout 3 height",
+              "x-solidcraft-visible-when": {
+                "field": "cutout_3",
+                "eq": "custom-rect"
+              }
             }
           },
           "x-solidcraft-submit-label": "Create Hinged Box",
@@ -888,6 +1532,54 @@
           "title": "Lid"
         }
       ]
+    },
+    "cutout_face_sliding": {
+      "type": "string",
+      "title": "Face",
+      "default": "back",
+      "oneOf": [
+        {
+          "const": "back",
+          "title": "Back end (+X)"
+        },
+        {
+          "const": "front",
+          "title": "Front end (-X)"
+        },
+        {
+          "const": "left",
+          "title": "Left side (-Y)"
+        },
+        {
+          "const": "right",
+          "title": "Right side (+Y)"
+        }
+      ],
+      "description": "Not the lid: it slides over the front wall, which a part under it would hit."
+    },
+    "cutout_face_hinged": {
+      "type": "string",
+      "title": "Face",
+      "default": "back",
+      "oneOf": [
+        {
+          "const": "back",
+          "title": "Back end (+X)"
+        },
+        {
+          "const": "front",
+          "title": "Front end (-X)"
+        },
+        {
+          "const": "left",
+          "title": "Left side (-Y)"
+        },
+        {
+          "const": "lid",
+          "title": "Lid"
+        }
+      ],
+      "description": "Not the right side (+Y): the hinge covers it."
     },
     "cutout_across": {
       "type": "number",

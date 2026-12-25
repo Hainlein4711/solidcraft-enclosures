@@ -1,0 +1,16 @@
+{
+  "entry": "snap-box",
+  "params": {
+    "cutout_1": "usb-c",
+    "cutout_2": "button-12",
+    "cutout_2_face": "left",
+    "cutout_2_across": 20.0,
+    "cutout_3": "oled-0.96",
+    "cutout_3_face": "lid"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    }
+  }
+}

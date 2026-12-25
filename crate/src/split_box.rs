@@ -4,7 +4,7 @@ use crate::common::{
     PlanError, Step, boolean, box_step, choice, cylinder_axis_step, cylinder_step, din_clip_span,
     din_clip_steps, field, number, round,
 };
-use crate::cutouts::{self, Cutout, Face, Rect, Shape};
+use crate::cutouts::{self, Cutout, EDGE, Face, Rect, Shape, Shell, Turned, opening_step};
 
 const OVERRUN: f64 = 1.0;
 const LID_GAP: f64 = 12.0;
@@ -134,7 +134,6 @@ impl Request {
 
     /// Where a cutout may go on a face, in box coordinates (the box's -X/-Y/bottom corner is 0).
     fn face(&self, name: &str) -> Face {
-        const EDGE: f64 = 1.0;
         let [ol, ow] = self.outer();
         let (front_off, back_off, side_off) = self.boss_offsets();
         let r = BOSS_D / 2.0;
@@ -183,10 +182,7 @@ impl Request {
                     obstacles.push((column(front_off), "screw boss"));
                     obstacles.push((column(ol - back_off), "screw boss"));
                 }
-                for (at, size) in self.vent_slots(false) {
-                    let max = [at[0] + size[0], at[1] + size[1]];
-                    obstacles.push((Rect { min: at, max }, "ventilation slots"));
-                }
+                obstacles.extend(cutouts::slot_obstacles(&self.vent_slots(false)));
                 if name == "left" && self.din_clip {
                     // The rail runs over the full height between the clip's hooks.
                     let half = din_clip_span(self.clearance) / 2.0;
@@ -287,7 +283,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     let panel_thickness = number(params, "panel_thickness", 2.0, (1.2, 5.0))?;
     let panel_groove_depth = number(params, "panel_groove_depth", 1.2, (0.6, 4.0))?;
     let din_clip = boolean(params, "din_clip", false)?;
-    let cutouts = cutouts::request(params)?;
+    let cutouts = cutouts::request(params, &cutouts::FACES)?;
     let gasket_groove = boolean(params, "gasket_groove", false)?;
     let gasket_cord = number(params, "gasket_cord", 2.0, (1.5, 4.0))?;
 
@@ -351,9 +347,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
             ));
         }
     }
-    for (i, c) in r.cutouts.iter().enumerate() {
-        c.check(&r.face(&c.face), &r.cutouts[..i])?;
-    }
+    cutouts::check_all(&r.cutouts, |name| r.face(name))?;
     Ok(r)
 }
 
@@ -599,19 +593,9 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     }
 
     // Cutouts in the solid walls; those for an end panel or the lid follow with that part
+    let shell = Shell { origin_x, outer: [ol, ow], wall: r.wall };
     for c in r.cutouts.iter().filter(|c| r.cutout_part(c) == 0) {
-        let [u, v] = c.center(&r.face(&c.face));
-        for o in &c.openings {
-            let (u, v) = (u + o.at[0], v + o.at[1]);
-            let depth = round(r.wall + 2.0 * OVERRUN);
-            let (along, base) = match c.face.as_str() {
-                "front" => ([1.0, 0.0, 0.0], [origin_x - OVERRUN, u, v]),
-                "back" => ([1.0, 0.0, 0.0], [origin_x + ol - r.wall - OVERRUN, u, v]),
-                "left" => ([0.0, 1.0, 0.0], [origin_x + u, -OVERRUN, v]),
-                _ => ([0.0, 1.0, 0.0], [origin_x + u, ow - r.wall - OVERRUN, v]),
-            };
-            out.push(opening_step(0, o.shape, base, along, depth));
-        }
+        out.extend(cutouts::wall_steps(0, c, &r.face(&c.face), &shell));
     }
 
     // 2. Lid (Part 1) laid flat next to base on Z = 0
@@ -643,12 +627,9 @@ pub fn steps_with_preview(r: &Request, origin_x: f64, preview: bool) -> Vec<Step
     }
 
     // Cutouts in the lid. It lies on its outer face, turned over about X, so Y runs the other way.
+    let lid_shell = Shell { origin_x: lx0, ..shell };
     for c in r.cutouts.iter().filter(|c| r.cutout_part(c) == 1) {
-        let [u, v] = c.center(&r.face(&c.face));
-        for o in &c.openings {
-            let base = [lx0 + u + o.at[0], ow - (v + o.at[1]), -OVERRUN];
-            out.push(opening_step(1, o.shape, base, [0.0, 0.0, 1.0], round(r.lid_thickness + 2.0 * OVERRUN)));
-        }
+        out.extend(cutouts::lid_steps(1, c, &r.face(&c.face), &lid_shell, r.lid_thickness, Turned::AboutX));
     }
 
     // Lid corner screw holes
@@ -711,30 +692,6 @@ fn screw_lugs(ol: f64, ow: f64) -> [([f64; 2], [f64; 2]); 4] {
     ]
 }
 
-/// Cuts one opening through a plate. `base` is the opening's centre where the cut starts and
-/// `along` the direction it runs. A rectangle's width lies along Y for X cuts, else along X.
-fn opening_step(part: usize, shape: Shape, base: [f64; 3], along: [f64; 3], depth: f64) -> Step {
-    match shape {
-        Shape::Round(d) => cylinder_axis_step(part, base, d, depth, Some(along), "cut"),
-        Shape::Rect(w, h) => {
-            let size = if along[0] > 0.0 {
-                [depth, w, h]
-            } else if along[1] > 0.0 {
-                [w, depth, h]
-            } else {
-                [w, h, depth]
-            };
-            let mut corner = base;
-            for i in 0..3 {
-                if along[i] == 0.0 {
-                    corner[i] -= size[i] / 2.0;
-                }
-            }
-            box_step(part, false, None, corner, size, Some("cut"))
-        }
-    }
-}
-
 pub fn reply(r: &Request, base: &str, lid: &str, panels: &[String]) -> Value {
     let mut v = json!({
         "base": base,
@@ -758,10 +715,6 @@ pub fn reply(r: &Request, base: &str, lid: &str, panels: &[String]) -> Value {
         v["rail_standard"] = json!("EN 60715 TH35 (35 mm)");
         notes.push("The DIN-rail clip stands out of the -Y side wall from Z = 0; print flat without supports.");
     }
-    if !r.cutouts.is_empty() {
-        v["cutouts"] = r.cutouts.iter().map(|c| c.reply(&r.face(&c.face))).collect();
-        notes.push("Cutout centres are box coordinates (Y, Z on the end walls, X, Z on the side walls, X, Y on the lid) from the box's lower -X/-Y corner.");
-    }
     if r.gasket_groove {
         let lugs = 2.0 * r.lug_reach();
         let [ol, _] = r.outer();
@@ -776,6 +729,7 @@ pub fn reply(r: &Request, base: &str, lid: &str, panels: &[String]) -> Value {
     if let Some(list) = v["notes"].as_array_mut() {
         list.extend(notes.into_iter().map(Value::from));
     }
+    cutouts::add_to_reply(&mut v, &r.cutouts, |name| r.face(name));
     v
 }
 
