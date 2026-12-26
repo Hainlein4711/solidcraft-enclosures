@@ -84,6 +84,26 @@ jobs:
           sha256sum "$zip_name" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Download solidcraft-cli
+        env:
+          CLI_VERSION: 0.70.0
+        run: |
+          name="solidcraft-cli-$CLI_VERSION-linux-x86_64"
+          mkdir -p "$RUNNER_TEMP/solidcraft"
+          cd "$RUNNER_TEMP/solidcraft"
+          curl -fsSL --retry 3 -o cli.tar.gz "https://github.com/tangency-labs/solidcraft/releases/download/v$CLI_VERSION/$name.tar.gz"
+          curl -fsSL --retry 3 -o sums.txt "https://github.com/tangency-labs/solidcraft/releases/download/v$CLI_VERSION/SHA256SUMS.txt"
+          sha256sum cli.tar.gz
+          grep -F "$(sha256sum cli.tar.gz | cut -d ' ' -f1)  $name.tar.gz" sums.txt
+          tar -xzf cli.tar.gz
+          echo "SOLIDCRAFT_CLI=$RUNNER_TEMP/solidcraft/$name/solidcraft-cli" >> "$GITHUB_ENV"
+
+      - name: Test the package
+        run: |
+          "$SOLIDCRAFT_CLI" plugin check enclosures
+          "$SOLIDCRAFT_CLI" plugin test enclosures --require-cases
+          node scripts/check-reuse.mjs enclosures
+
       - uses: actions/upload-artifact@v4
         with:
           name: enclosures
