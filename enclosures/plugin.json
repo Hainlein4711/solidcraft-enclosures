@@ -1,7 +1,7 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "min_host_version": "0.68.0",
   "description": "Parametric electronics enclosures: screw boxes with PCB standoffs, cutouts for USB-C, switches and displays, end panels, gasket groove and DIN-rail clip; sliding-lid, hinged, snap-fit and DIN-rail boxes.",
   "capabilities": [
@@ -46,6 +46,7 @@
             "inner_length": {
               "type": "number",
               "title": "Inner length",
+              "description": "Free space inside along X. The walls are added on the outside.",
               "default": 90.0,
               "minimum": 25.0,
               "maximum": 300.0,
@@ -55,6 +56,7 @@
             "inner_width": {
               "type": "number",
               "title": "Inner width",
+              "description": "Free space inside along Y. The walls are added on the outside.",
               "default": 60.0,
               "minimum": 25.0,
               "maximum": 250.0,
@@ -63,6 +65,7 @@
             "inner_height": {
               "type": "number",
               "title": "Inner height",
+              "description": "Free space from the floor to the rim of the base. The rim of the lid reaches into it at the edges.",
               "default": 35.0,
               "minimum": 12.0,
               "maximum": 150.0,
@@ -71,6 +74,7 @@
             "wall": {
               "type": "number",
               "title": "Wall thickness",
+              "description": "Thickness of the walls. The outside grows by twice this value. A gasket groove needs thicker walls: 4.2 mm for a 2 mm cord.",
               "default": 2.4,
               "minimum": 1.4,
               "maximum": 8.0,
@@ -81,6 +85,7 @@
             "base_thickness": {
               "type": "number",
               "title": "Base floor thickness",
+              "description": "Thickness of the floor and of the side mounting flanges.",
               "default": 2.4,
               "minimum": 1.4,
               "maximum": 8.0,
@@ -89,6 +94,7 @@
             "lid_thickness": {
               "type": "number",
               "title": "Lid thickness",
+              "description": "Thickness of the lid plate. Use 3 mm or more for larger boxes with a gasket.",
               "default": 2.4,
               "minimum": 1.4,
               "maximum": 8.0,
@@ -97,6 +103,7 @@
             "lip_height": {
               "type": "number",
               "title": "Lid alignment lip height",
+              "description": "How far the rim of the lid reaches into the base. Must be less than the inner height minus 2 mm.",
               "default": 3.0,
               "minimum": 1.5,
               "maximum": 10.0,
@@ -105,6 +112,7 @@
             "clearance": {
               "type": "number",
               "title": "Lid fit clearance",
+              "description": "Gap between the rim of the lid and the walls, also used for end panels and the DIN-rail clip. Increase it if the lid is too tight.",
               "default": 0.25,
               "minimum": 0.05,
               "maximum": 0.8,
@@ -113,6 +121,7 @@
             "screw_style": {
               "type": "string",
               "title": "Corner screw bosses",
+              "description": "Posts in the corners for M3 screws through the lid: holes for heat-set inserts, or smaller ones for screws that cut their own thread.",
               "default": "heat-set-m3",
               "oneOf": [
                 {
@@ -137,16 +146,19 @@
             "mount_ears": {
               "type": "boolean",
               "title": "Side mounting flanges",
+              "description": "A flange with one screw hole at each X end, level with the floor, to screw the box to a surface.",
               "default": false
             },
             "vents": {
               "type": "boolean",
               "title": "Side ventilation slots",
+              "description": "Slots through both long side walls; with a battery compartment only through the +Y wall. Needs an inner height of at least 16 mm.",
               "default": false
             },
             "pcb_preset": {
               "type": "string",
               "title": "Internal PCB standoffs",
+              "description": "Four posts with the hole spacing of the board. The box must be at least 10 mm longer and wider than that spacing.",
               "default": "none",
               "oneOf": [
                 {
@@ -196,6 +208,7 @@
             "pcb_x_pitch": {
               "type": "number",
               "title": "Custom PCB X pitch",
+              "description": "Distance between the mounting holes along X, centre to centre.",
               "default": 58.0,
               "minimum": 10.0,
               "maximum": 250.0,
@@ -208,6 +221,7 @@
             "pcb_y_pitch": {
               "type": "number",
               "title": "Custom PCB Y pitch",
+              "description": "Distance between the mounting holes along Y, centre to centre.",
               "default": 49.0,
               "minimum": 10.0,
               "maximum": 200.0,
@@ -220,6 +234,7 @@
             "standoff_height": {
               "type": "number",
               "title": "PCB standoff height",
+              "description": "How far the posts lift the board off the floor. Leave room for solder joints and parts on the underside.",
               "default": 5.0,
               "minimum": 2.0,
               "maximum": 25.0,
@@ -240,6 +255,7 @@
             "cable_hole_diameter": {
               "type": "number",
               "title": "End-wall cable hole Ø (0 = none)",
+              "description": "A round hole in the +X end wall, or in the back panel if there is one. 0 leaves it out, otherwise at least 2 mm.",
               "default": 0.0,
               "minimum": 0.0,
               "maximum": 40.0,
@@ -248,6 +264,7 @@
             "end_panels": {
               "type": "string",
               "title": "Exchangeable end panels",
+              "description": "Replaces the end walls with flat panels that slide in from above and are held by the lid. You can print a new panel later without a new box.",
               "default": "none",
               "oneOf": [
                 {
@@ -268,6 +285,7 @@
             "panel_thickness": {
               "type": "number",
               "title": "End panel thickness",
+              "description": "Thickness of the panels. Their grooves are wider by twice the fit clearance.",
               "default": 2.0,
               "minimum": 1.2,
               "maximum": 5.0,
@@ -283,6 +301,7 @@
             "panel_groove_depth": {
               "type": "number",
               "title": "End panel groove depth",
+              "description": "How far the grooves cut into the side walls and the floor. At least 0.8 mm of both must remain.",
               "default": 1.2,
               "minimum": 0.6,
               "maximum": 4.0,
@@ -298,6 +317,7 @@
             "din_clip": {
               "type": "boolean",
               "title": "35 mm DIN-rail clip (-Y side wall)",
+              "description": "A clip for 35 mm DIN rails outside on the -Y wall. Needs an outer length of about 45 mm.",
               "default": false
             },
             "cutout_1": {
@@ -472,6 +492,7 @@
             "gasket_cord": {
               "type": "number",
               "title": "Gasket cord diameter",
+              "description": "Diameter of the round cord you want to lay in. The closed lid squeezes it by 25 %. Use soft silicone or foam cord.",
               "default": 2.0,
               "minimum": 1.5,
               "maximum": 4.0,
@@ -484,6 +505,7 @@
             "battery": {
               "type": "string",
               "title": "Battery compartment",
+              "description": "A compartment on the floor along the -Y wall for cells side by side, with slots for bought contact plates. It adds no charging or protection circuit.",
               "default": "none",
               "oneOf": [
                 {
@@ -513,6 +535,7 @@
             "battery_count": {
               "type": "integer",
               "title": "Number of cells",
+              "description": "Cells lying side by side. Your wiring decides between series and parallel.",
               "default": 2,
               "minimum": 1,
               "maximum": 4,
@@ -550,6 +573,7 @@
             "battery_contact_thickness": {
               "type": "number",
               "title": "Contact plate thickness",
+              "description": "Thickness of your contact plates. Measure them, they differ between makers.",
               "default": 0.4,
               "minimum": 0.2,
               "maximum": 1.5,
@@ -593,6 +617,7 @@
             "inner_length": {
               "type": "number",
               "title": "Inner length",
+              "description": "Free space inside along X. The walls are added on the outside.",
               "default": 70.0,
               "minimum": 25.0,
               "maximum": 250.0,
@@ -602,6 +627,7 @@
             "inner_width": {
               "type": "number",
               "title": "Inner width",
+              "description": "Free space inside along Y. The walls are added on the outside.",
               "default": 45.0,
               "minimum": 25.0,
               "maximum": 200.0,
@@ -610,6 +636,7 @@
             "inner_height": {
               "type": "number",
               "title": "Inner height",
+              "description": "Free space from the floor to the rim of the base. The rim of the lid reaches into it at the edges.",
               "default": 25.0,
               "minimum": 12.0,
               "maximum": 120.0,
@@ -618,6 +645,7 @@
             "wall": {
               "type": "number",
               "title": "Wall thickness",
+              "description": "Thickness of the walls, the floor and the lid.",
               "default": 2.2,
               "minimum": 1.4,
               "maximum": 6.0,
@@ -628,6 +656,7 @@
             "clearance": {
               "type": "number",
               "title": "Fit clearance",
+              "description": "Gap between the rim of the lid and the walls. Increase it if the lid is too tight, reduce it if it is loose.",
               "default": 0.25,
               "minimum": 0.05,
               "maximum": 0.8,
@@ -636,6 +665,7 @@
             "lid_lip": {
               "type": "number",
               "title": "Lid alignment lip",
+              "description": "How far the rim of the lid reaches into the base.",
               "default": 3.5,
               "minimum": 2.0,
               "maximum": 10.0,
@@ -644,12 +674,14 @@
             "vents": {
               "type": "boolean",
               "title": "Side ventilation slots",
+              "description": "Slots through both end walls. Needs an inner height of at least 16 mm.",
               "default": false,
               "x-solidcraft-section": "Features"
             },
             "mount_ears": {
               "type": "boolean",
               "title": "Side mounting flanges",
+              "description": "A flange with one screw hole at each X end, level with the floor, to screw the box to a surface.",
               "default": false
             },
             "cutout_1": {
@@ -830,6 +862,7 @@
             "inner_length": {
               "type": "number",
               "title": "Inner length",
+              "description": "Free space inside along X. The walls are added on the outside.",
               "default": 70.0,
               "minimum": 45.0,
               "maximum": 200.0,
@@ -839,6 +872,7 @@
             "inner_width": {
               "type": "number",
               "title": "Inner width",
+              "description": "Free space inside along Y. The walls are added on the outside.",
               "default": 50.0,
               "minimum": 25.0,
               "maximum": 160.0,
@@ -847,6 +881,7 @@
             "inner_height": {
               "type": "number",
               "title": "Inner height",
+              "description": "Free space from the floor to the rim of the base. The rim of the lid reaches into it at the edges.",
               "default": 30.0,
               "minimum": 15.0,
               "maximum": 100.0,
@@ -855,6 +890,7 @@
             "wall": {
               "type": "number",
               "title": "Wall thickness",
+              "description": "Thickness of the walls, the floor and the lid.",
               "default": 2.4,
               "minimum": 1.6,
               "maximum": 6.0,
@@ -865,6 +901,7 @@
             "clearance": {
               "type": "number",
               "title": "Fit clearance",
+              "description": "Gap between the rim of the lid and the walls, also used for the rail clip. Increase it if the parts are too tight.",
               "default": 0.25,
               "minimum": 0.05,
               "maximum": 0.8,
@@ -873,6 +910,7 @@
             "terminal_cutout_width": {
               "type": "number",
               "title": "Terminal cutout width (0 = none)",
+              "description": "Width of an opening in the +Y wall for screw terminals and wires. Must be at least 6 mm less than the inner length.",
               "default": 25.0,
               "minimum": 0.0,
               "maximum": 180.0,
@@ -881,6 +919,7 @@
             "vents": {
               "type": "boolean",
               "title": "Side ventilation slots",
+              "description": "Slots through both end walls. Needs an inner height of at least 16 mm.",
               "default": true
             },
             "cutout_1": {
@@ -1061,6 +1100,7 @@
             "inner_length": {
               "type": "number",
               "title": "Inner length",
+              "description": "Free space inside along X. The walls are added on the outside.",
               "default": 80.0,
               "minimum": 25.0,
               "maximum": 300.0,
@@ -1070,6 +1110,7 @@
             "inner_width": {
               "type": "number",
               "title": "Inner width",
+              "description": "Free space inside along Y. The walls are added on the outside.",
               "default": 55.0,
               "minimum": 25.0,
               "maximum": 250.0,
@@ -1078,6 +1119,7 @@
             "inner_height": {
               "type": "number",
               "title": "Inner height",
+              "description": "Free space from the floor to the underside of the lid.",
               "default": 30.0,
               "minimum": 10.0,
               "maximum": 150.0,
@@ -1086,6 +1128,7 @@
             "wall": {
               "type": "number",
               "title": "Wall thickness",
+              "description": "Thickness of the walls and the floor. The lid slides in grooves cut into the side walls.",
               "default": 2.4,
               "minimum": 1.7,
               "maximum": 8.0,
@@ -1096,6 +1139,7 @@
             "lid_thickness": {
               "type": "number",
               "title": "Lid thickness",
+              "description": "Thickness of the sliding lid. The box grows taller to match.",
               "default": 2.2,
               "minimum": 1.4,
               "maximum": 6.0,
@@ -1104,6 +1148,7 @@
             "clearance": {
               "type": "number",
               "title": "Slide fit clearance",
+              "description": "Gap between the lid and its grooves on every side. Increase it if the lid sticks.",
               "default": 0.25,
               "minimum": 0.05,
               "maximum": 0.8,
@@ -1112,12 +1157,14 @@
             "vents": {
               "type": "boolean",
               "title": "Side ventilation slots",
+              "description": "Slots through both side walls. Needs an inner height of at least 14 mm.",
               "default": false,
               "x-solidcraft-section": "Features"
             },
             "thumb_notch": {
               "type": "boolean",
               "title": "Thumb grip notch on lid",
+              "description": "A shallow recess in the top of the lid to push it open. Left out on very small lids.",
               "default": true
             },
             "cutout_1": {
@@ -1298,6 +1345,7 @@
             "inner_length": {
               "type": "number",
               "title": "Inner length",
+              "description": "Free space inside along X. The walls are added on the outside.",
               "default": 80.0,
               "minimum": 30.0,
               "maximum": 260.0,
@@ -1307,6 +1355,7 @@
             "inner_width": {
               "type": "number",
               "title": "Inner width",
+              "description": "Free space inside along Y. The walls are added on the outside.",
               "default": 55.0,
               "minimum": 25.0,
               "maximum": 220.0,
@@ -1315,6 +1364,7 @@
             "inner_height": {
               "type": "number",
               "title": "Inner height",
+              "description": "Free space in the base alone, up to its rim. The lid adds its own inner height.",
               "default": 24.0,
               "minimum": 10.0,
               "maximum": 120.0,
@@ -1323,6 +1373,7 @@
             "wall": {
               "type": "number",
               "title": "Wall thickness",
+              "description": "Thickness of the walls, the floor and the lid.",
               "default": 2.4,
               "minimum": 1.6,
               "maximum": 8.0,
@@ -1333,6 +1384,7 @@
             "lid_height": {
               "type": "number",
               "title": "Lid inner height",
+              "description": "Free space inside the lid. It adds to the height of the base when the box is closed.",
               "default": 10.0,
               "minimum": 6.0,
               "maximum": 60.0,
@@ -1341,6 +1393,7 @@
             "pin_diameter": {
               "type": "number",
               "title": "Hinge pin diameter",
+              "description": "Diameter of the pin you push through the hinge: a piece of filament, wire or a bolt. The clearance is added to the hole.",
               "default": 2.0,
               "minimum": 1.5,
               "maximum": 5.0,
@@ -1349,6 +1402,7 @@
             "knuckles": {
               "type": "integer",
               "title": "Total hinge knuckles (odd: 3–9)",
+              "description": "Interlocking pieces of the hinge, shared between base and lid. Odd numbers only. Each needs at least 6 mm of length.",
               "default": 5,
               "minimum": 3,
               "maximum": 9
@@ -1356,6 +1410,7 @@
             "clearance": {
               "type": "number",
               "title": "Hinge clearance",
+              "description": "Gap between the hinge pieces and around the pin. Increase it if the hinge is stiff.",
               "default": 0.3,
               "minimum": 0.1,
               "maximum": 0.8,
@@ -1364,6 +1419,7 @@
             "latch": {
               "type": "boolean",
               "title": "Front snap latch",
+              "description": "A tab on the lid that snaps over a small ledge on the front (-Y) of the base.",
               "default": true
             },
             "cutout_1": {
@@ -1542,6 +1598,7 @@
     "cutout": {
       "type": "string",
       "title": "Cutout",
+      "description": "A ready-made opening for a connector, switch, button, display or cable. Check your part against the size shown before a long print.",
       "default": "none",
       "oneOf": [
         {
@@ -1633,6 +1690,7 @@
     "cutout_face": {
       "type": "string",
       "title": "Face",
+      "description": "The side of the box that gets the opening. It starts in the middle; move it with the offsets below.",
       "default": "back",
       "oneOf": [
         {
@@ -1726,6 +1784,7 @@
     "cutout_width": {
       "type": "number",
       "title": "Width or diameter",
+      "description": "Width of the rectangle, or diameter of the round hole.",
       "default": 20.0,
       "minimum": 2.0,
       "maximum": 200.0,
@@ -1734,6 +1793,7 @@
     "cutout_height": {
       "type": "number",
       "title": "Height",
+      "description": "Height of the rectangle.",
       "default": 10.0,
       "minimum": 2.0,
       "maximum": 200.0,
