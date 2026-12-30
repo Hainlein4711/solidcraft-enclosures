@@ -1,11 +1,13 @@
 {
   "id": "enclosures",
   "name": "Enclosures",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "min_host_version": "0.68.0",
   "description": "Parametric electronics enclosures: screw boxes with PCB standoffs, cutouts for USB-C, switches and displays, end panels, gasket groove and DIN-rail clip; sliding-lid, hinged, snap-fit and DIN-rail boxes.",
   "capabilities": [
-    "commands@0.2"
+    "commands@0.2",
+    "storage@0.1",
+    "forms@0.1"
   ],
   "runtime": {
     "module": "enclosures.wasm",
@@ -29,7 +31,8 @@
           "snap-box",
           "sliding-lid-box",
           "hinged-box",
-          "din-enclosure"
+          "din-enclosure",
+          "edit-last"
         ],
         "icon": "icons/enclosures.svg"
       }
@@ -1588,8 +1591,21 @@
           "x-solidcraft-icon": "icons/hinged-box.svg",
           "x-solidcraft-sections": "collapsible"
         }
+      },
+      {
+        "name": "edit-last",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "title": "Edit Last Part",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Reopen Last Dialog",
+          "x-solidcraft-icon": "icons/edit-last.svg",
+          "properties": {}
+        }
       }
-    ]
+    ],
+    "data_format": 1
   },
   "updates": {
     "github": "Hainlein4711/solidcraft-enclosures"

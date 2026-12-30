@@ -25,6 +25,7 @@ The plugin requests no folder access, no command groups, and no network permissi
 | `enclosures.sliding-lid-box` | Sliding-lid box with side slide grooves, optional vents, and matching sliding lid with thumb grip notch. |
 | `enclosures.hinged-box` | Hinged electronics case with interleaved rear hinge knuckles (filament or bolt pin) and optional front snap latch. |
 | `enclosures.din-enclosure` | 35 mm EN 60715 (TH35) DIN-rail electronics enclosure with integrated rail clip (fixed hook on one side, spring latch on the other, for rail flanges 1.0 to 1.5 mm thick), terminal cutout, and vents. |
+| `enclosures.edit-last` | **Edit Last Part** — Reopens the dialog of the last created enclosure pre-filled with its previous parameters. |
 
 ### `split-box` parameters
 
