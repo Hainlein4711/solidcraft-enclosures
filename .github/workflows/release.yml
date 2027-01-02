@@ -86,8 +86,8 @@ jobs:
 
       - name: Download solidcraft-cli
         env:
-          CLI_VERSION: 0.70.0
-          CLI_SHA256: 673912e367351a49bf4f58559508be53e22372fbb785bbdb9a438c5c567003ff
+          CLI_VERSION: 0.80.0
+          CLI_SHA256: c5dd4e3825644b31a2f049091d56d8842fd01255594a5b843099b52f8d8513f1
         run: |
           name="solidcraft-cli-$CLI_VERSION-linux-x86_64"
           mkdir -p "$RUNNER_TEMP/solidcraft"

@@ -1,0 +1,10 @@
+{
+  "entry": "save-defaults",
+  "description": "Refuse a saved wall that no box takes.",
+  "params": {
+    "wall": 0.8
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

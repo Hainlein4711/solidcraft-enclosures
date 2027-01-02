@@ -26,6 +26,7 @@ The plugin requests no folder access, no command groups, and no network permissi
 | `enclosures.hinged-box` | Hinged electronics case with interleaved rear hinge knuckles (filament or bolt pin) and optional front snap latch. |
 | `enclosures.din-enclosure` | 35 mm EN 60715 (TH35) DIN-rail electronics enclosure with integrated rail clip (fixed hook on one side, spring latch on the other, for rail flanges 1.0 to 1.5 mm thick), terminal cutout, and vents. |
 | `enclosures.edit-last` | **Edit Last Part** — Reopens the dialog of the last created enclosure pre-filled with its previous parameters. |
+| `enclosures.save-defaults` | **Save Enclosure Defaults** — Saves your wall thickness, lid fit clearance, hinge clearance and corner screw bosses. Every box starts with them, in every design. See [Your own defaults](#your-own-defaults). |
 
 ### `split-box` parameters
 
@@ -56,6 +57,19 @@ All lengths in mm. Cutouts and the gasket groove are new in 0.4.0, the battery c
 | `battery_contact_width` | 12 (AAA: 10) | 6–18 | Width of your contact plates. |
 | `battery_contact_thickness` | 0.4 | 0.2–1.5 | Thickness of your contact plates. |
 | `battery_spring_room` | 4 | 1–12 | Length of the pressed spring, measured from the lips in front of the plate. |
+
+### Your own defaults
+
+New in 0.9.0. `save-defaults` keeps the values that suit your printer and your screws:
+
+| Setting | Used by | Values |
+|---|---|---|
+| `wall` | all five boxes | 0 or 1.4–8 mm |
+| `fit_clearance` | `clearance` of `split-box`, `snap-box`, `sliding-lid-box`, `din-enclosure` | 0 or 0.05–0.8 mm |
+| `hinge_clearance` | `clearance` of `hinged-box` | 0 or 0.1–0.8 mm |
+| `screw_style` | `split-box` | `own`, `heat-set-m3`, `self-tap-m3`, `none` |
+
+0 and `own` leave each box its own default. If a saved value is outside a box's range, that box keeps its own default and says so below the field. Values you type always win, and **Edit Last Part** keeps the values of the last part. Scripts and AI assistants that leave a field out get your saved value too.
 
 ### Cutouts
 

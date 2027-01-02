@@ -3,6 +3,7 @@
 mod battery;
 mod common;
 mod cutouts;
+mod defaults;
 #[cfg(test)]
 mod probe;
 mod din_enclosure;
@@ -14,14 +15,16 @@ mod split_box;
 
 #[cfg(target_arch = "wasm32")]
 mod component {
-    wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
+    wit_bindgen::generate!({ path: "wit", world: "command-dialog-plugin" });
 
-    use craft::plugin::{forms, storage};
+    use craft::plugin::{forms, storage, user_storage};
     use craft::plugin::types::{FieldFailure, PluginError};
+    use exports::craft::plugin::dialog_provider;
     use exports::craft::plugin::entry::Guest;
     use serde_json::{Value, json};
 
     use crate::common::{self, PlanError, Step};
+    use crate::defaults;
     use crate::din_enclosure;
     use crate::hinged_box;
     use crate::host;
@@ -84,9 +87,10 @@ mod component {
                 "sliding-lid-box" => run_sliding(&params),
                 "hinged-box" => run_hinged(&params),
                 "edit-last" => run_edit_last(),
+                "save-defaults" => run_save_defaults(&params),
                 other => Err(invalid("entry", format!("unknown entry: {other}"))),
             };
-            if result.is_ok() && entry != "edit-last" {
+            if result.is_ok() && !matches!(entry.as_str(), "edit-last" | "save-defaults") {
                 let _ = commands::run("view.fit", "{}");
                 if !is_preview() {
                     let saved = json!({ "entry": entry, "params": params });
@@ -95,6 +99,22 @@ mod component {
             }
             result.map_err(|e| name_field(&entry, e))
         }
+    }
+
+    impl dialog_provider::Guest for Plugin {
+        fn update_fields(entry: String, _values: String) -> Result<String, PluginError> {
+            let saved = match user_storage::get(defaults::KEY)? {
+                Some(text) => parse(&text)?,
+                None => Value::Null,
+            };
+            Ok(defaults::patches(&entry, &saved).to_string())
+        }
+    }
+
+    fn run_save_defaults(params: &Value) -> Result<String, PluginError> {
+        let saved = defaults::to_store(params).map_err(from_plan)?;
+        user_storage::set(defaults::KEY, &saved.to_string())?;
+        Ok(json!({"saved": true, "defaults": saved}).to_string())
     }
 
     fn is_preview() -> bool {

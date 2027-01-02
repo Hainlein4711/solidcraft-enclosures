@@ -1,0 +1,17 @@
+{
+  "entry": "save-defaults",
+  "description": "Save wall, clearances and screw bosses for every design.",
+  "params": {
+    "wall": 3,
+    "fit_clearance": 0.35,
+    "hinge_clearance": 0.45,
+    "screw_style": "self-tap-m3"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "saved": true
+      }
+    }
+  }
+}
